@@ -1,0 +1,5 @@
+contract/target/
+bot/node_modules/
+bot/dist/
+.env
+dev/zping/target/

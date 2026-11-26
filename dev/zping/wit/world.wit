@@ -1,0 +1,19 @@
+package z:ping@0.1.0;
+
+world ping {
+    import host:tenant/tenant-context@2.0.0;
+    import host:interfaces/kv-store@2.4.0;
+
+    export contracts;
+}
+
+interface contracts {
+    record generic-input {
+        input:        option<list<u8>>,
+        user-profile: option<list<u8>>,
+        context:      option<list<u8>>,
+    }
+
+    ping: func(req: generic-input) -> result<list<u8>, string>;
+    kv: func(req: generic-input) -> result<list<u8>, string>;
+}

@@ -1,0 +1,42 @@
+/// FormVault — fill Google Forms from the user's T3N profile without the
+/// agent (or this contract) ever holding the plaintext PII.
+///
+/// Imports:
+///   - tenant-context:         tenant DID (for z:<tid>:<map> names), calling user DID, timestamp
+///   - logging:                info / error lines (never PII)
+///   - kv-store:               z:<tid>:forms (per-user form mappings), z:<tid>:stats (usage counters)
+///   - http-with-placeholders: POST to docs.google.com/forms/.../formResponse with
+///                             `{{profile.<field>}}` markers resolved host-side
+package z:formvault@0.2.1;
+
+world formvault {
+    import host:tenant/tenant-context@2.0.0;
+    import host:interfaces/logging@2.4.0;
+    import host:interfaces/kv-store@2.4.0;
+    import host:interfaces/http-with-placeholders@2.4.0;
+
+    export contracts;
+}
+
+interface contracts {
+    record generic-input {
+        input:        option<list<u8>>,
+        user-profile: option<list<u8>>,
+        context:      option<list<u8>>,
+    }
+
+    /// Save how a form's questions map onto profile fields.
+    /// Input  (JSON): { form_id, fields: [{ entry: "entry.123", profile?: "first_name", text?: "free answer" }] }
+    /// Output (JSON): { form_id, saved: n }
+    map-form: func(req: generic-input) -> result<list<u8>, string>;
+
+    /// Submit the saved mapping to Google Forms; profile markers are resolved in the enclave.
+    /// Input  (JSON): { form_id, overrides?: [{ entry, text }] }
+    /// Output (JSON): { form_id, status, accepted }
+    submit-form: func(req: generic-input) -> result<list<u8>, string>;
+
+    /// Public usage counters for the dashboard (no PII).
+    /// Input  (JSON): {}
+    /// Output (JSON): { submissions, mappings, users }
+    stats: func(req: generic-input) -> result<list<u8>, string>;
+}

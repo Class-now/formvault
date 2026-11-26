@@ -1,0 +1,24 @@
+{
+  "name": "formvault-bot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "FormVault — a Telegram agent that fills Google Forms from your T3N profile without ever seeing your PII",
+  "scripts": {
+    "setup": "tsx src/setup.ts",
+    "start": "tsx src/bot.ts",
+    "typecheck": "tsc --noEmit",
+    "dashboard": "tsx src/dashboard.ts",
+    "test": "tsx --test src/*.test.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "latest",
+    "@terminal3/t3n-sdk": "5.41.0",
+    "grammy": "^1.30.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
