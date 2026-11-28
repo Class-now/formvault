@@ -25,7 +25,7 @@
   button.ghost { background:transparent; border:1px solid var(--line); color:var(--mut); font-weight:400; }
   button:disabled { opacity:.5; }
   .row { display:flex; gap:10px; } .row > div { flex:1; }
-  .msg { font-size:14px; margin-top:10px; min-height:1em; }
+  .msg { font-size:14px; margin-top:10px; min-height:1em; white-space:pre-line; }
   .msg.err { color:var(--err); } .msg.ok { color:var(--ok); }
   .plan { list-style:none; padding:0; margin:10px 0 0; }
   .plan li { border-top:1px solid var(--line); padding:8px 0; font-size:14px; }
@@ -112,7 +112,7 @@ const T = {
     planNote: "{{…}} の部分は金庫の中で本物の値になります。メール欄はログインに使ったアドレスが入ります。",
     send: "この内容で送信", sofar: "これまでの利用", users: "人が利用", sent: "件を送信", dash: "利用の推移", forget: "アクセスを取り消してログアウト",
     foot: "Terminal 3 の開発者向けサンドボックスで動いています。最初の利用分のクレジットは FormVault が負担します。",
-    sending: "送っています…", codeSent: "コードをメールで送りました。迷惑メールのフォルダも見てください。", loggingIn: "ログインしています（20 秒ほど）…",
+    sending: "送っています…", codeSent: "コードをメールで送りました。有効期限は1分なので、届いたらすぐ入れてください。迷惑メールのフォルダに入ることもあります。", loggingIn: "ログインしています（20 秒ほど）…",
     loggedIn: "ログインしました。", saved: (n) => `${n} 項目を金庫に保存しました。`, reading: "フォームを読んでいます…", blank: "（空欄）",
     sentOk: (t) => `「${t}」を送信しました。あなたの情報は金庫の外に出ていません。`, skipped: (s) => `金庫に無い項目は空欄にしました：${s}`,
     forgot: "取り消しました。", noServer: "サーバーにつながりません。少し時間をおいて開き直してください。",
@@ -128,7 +128,7 @@ const T = {
     planNote: "Values in {{…}} are filled inside the enclave. Email questions get the address you logged in with.",
     send: "Send it", sofar: "Usage so far", users: "users", sent: "forms sent", dash: "Usage over time", forget: "Revoke access and log out",
     foot: "Runs on the Terminal 3 developer sandbox. FormVault pays for your first credits.",
-    sending: "Sending…", codeSent: "Code sent — check your inbox (and spam).", loggingIn: "Logging in (about 20 s)…",
+    sending: "Sending…", codeSent: "Code sent. It expires in 1 minute, so enter it right away (check spam too).", loggingIn: "Logging in (about 20 s)…",
     loggedIn: "Logged in.", saved: (n) => `Saved ${n} field(s) to your vault.`, reading: "Reading the form…", blank: "(blank)",
     sentOk: (t) => `Sent "${t}". Your data never left the enclave.`, skipped: (s) => `Left blank (not in your vault): ${s}`,
     forgot: "Revoked.", noServer: "Can't reach the server. Please try again in a minute.",
