@@ -1,10 +1,10 @@
 # FormVault
 
-**A Telegram agent that fills Google Forms for you — without ever seeing your personal data.**
+**An agent that fills Google Forms for you — without ever seeing your personal data. Open it in any browser, or on Telegram.**
 
 Built on the Terminal 3 Network (T3N) for the T3 Build+Scale Agent Micro Grant.
 
-**Try it:** [@FormVaultT3Bot](https://t.me/FormVaultT3Bot) on Telegram. Sign-up is an email code; your first T3N credits are paid by the FormVault organisation, so trying it costs you nothing.
+**Try it:** https://class-now.github.io/formvault/app/ (nothing to install; English with `?lang=en`), or [@FormVaultT3Bot](https://t.me/FormVaultT3Bot) on Telegram. Sign-up is an email code; your first T3N credits are paid by the FormVault organisation, so trying it costs you nothing.
 
 ## Usage at a glance
 
@@ -21,7 +21,7 @@ Every number below is read from the contract's own `stats` function on T3N, not 
 | Feature | What FormVault does with it |
 |---|---|
 | `http-with-placeholders` | The enclave swaps `{{profile.*}}` for the user's real values just before the request leaves |
-| Email-OTP DIDs | Each Telegram user gets their own DID; the profile lives there, not with us |
+| Email-OTP DIDs | Each user (web or Telegram) gets their own DID; the profile lives there, not with us |
 | Member delegation | Scoped to the `submit-form` function and the form host only; `/forget` revokes it |
 | Organisations + `fundAgent` | New users join the FormVault organisation and get starter credits, so there is no wallet step |
 | Tenant KV maps | `forms` stores question→field maps (never answers); `stats` holds the public counters |
@@ -51,6 +51,10 @@ You ──form URL──▶ Bot ──questions only──▶ Claude ──▶ f
 
 ## Using it
 
+On the web (https://class-now.github.io/formvault/app/): enter your email, type the code T3N sends you (it expires in one minute), optionally save a few profile fields, paste a public Google Form link, check which question gets which `{{profile.*}}` placeholder, and press **Send**. "Revoke access" at the bottom removes the delegation.
+
+On Telegram:
+
 1. Open the bot on Telegram and send `/start`.
 2. Send your email. You get a one-time code from T3N; reply with it. This creates (or reopens) **your own** T3N DID.
 3. Save your profile once: `/profile first_name=Aiko last_name=Sato phone_number=+81...`. The message is deleted from the chat right after it is stored in T3N.
@@ -60,7 +64,8 @@ You ──form URL──▶ Bot ──questions only──▶ Claude ──▶ f
 
 ## Privacy model
 
-- The bot keeps only in-memory sessions (chat id → DID). No profile value is stored or logged by the bot.
+- The bot and the web API keep only in-memory sessions (chat id or a random session id → DID). No profile value is stored or logged by either.
+- The web API limits sign-in codes to one per email per 10 minutes and six per IP per hour, so it cannot be used to flood an inbox.
 - Claude receives the question titles and options, never your answers.
 - Each user grants FormVault a **member delegation** limited to the `submit-form` function and the `docs.google.com` host. Revoke it at any time with `/forget`.
 - The contract builds the target URL itself from the form id, so it can only ever post to `https://docs.google.com/forms/d/e/<id>/formResponse`.
@@ -76,6 +81,9 @@ You ──form URL──▶ Bot ──questions only──▶ Claude ──▶ f
 | `bot/src/t3n.ts` | T3N SDK wrapper: operator session, per-user email-OTP session, delegation, contract calls |
 | `bot/src/setup.ts` | One-time tenant setup: claim tenant, create KV maps, register the contract |
 | `bot/src/bot.ts` | The grammY Telegram bot |
+| `bot/src/web.ts` | The same agent as a small JSON API for the web page (`npm run web`) |
+| `web/index.html` | The static web page (served from GitHub Pages; it finds the API through `api.json`) |
+| `bot/run-web.ps1` | Keeps the web API and a Cloudflare tunnel up and publishes the tunnel URL to `api.json` |
 
 ## Run it yourself
 
@@ -91,6 +99,7 @@ npm ci
 npm test                     # form parser and mapper tests
 T3N_API_KEY=... npm run setup   # registers the contract on your tenant
 TELEGRAM_BOT_TOKEN=... T3N_API_KEY=... ANTHROPIC_API_KEY=... npm start
+T3N_API_KEY=... FORMVAULT_WEB_ORIGINS=http://localhost:8788 npm run web   # web API on 127.0.0.1:8787
 ```
 
 `ANTHROPIC_API_KEY` is optional; without it FormVault uses the rule-based mapper. To use relay mode, deploy `relay/Code.gs` as an Apps Script web app and set the same `FORMVAULT_RELAY_URL` both when you build the contract and when you start the bot.

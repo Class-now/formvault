@@ -9,6 +9,7 @@
     "start": "tsx src/bot.ts",
     "typecheck": "tsc --noEmit",
     "dashboard": "tsx src/dashboard.ts",
+    "web": "tsx src/web.ts",
     "test": "tsx --test src/*.test.ts"
   },
   "dependencies": {

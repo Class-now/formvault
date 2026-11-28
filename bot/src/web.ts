@@ -1,0 +1,231 @@
+// FormVault on the web: the same agent as the Telegram bot, opened from a plain link (no app to install).
+//   POST /api/login   {email, locale}   → T3N emails a one-time code; the user's own DID is created on first login
+//   POST /api/otp     {code}            → finish the login, sponsor starter credit, grant FormVault (submit-form only)
+//   POST /api/profile {profile}         → saved to the user's T3N profile (submitUserInput); never stored or logged here
+//   POST /api/plan    {url}             → read the public Google Form, map questions to {{profile.*}} placeholders
+//   POST /api/send                      → map-form + submit-form inside the TEE
+//   POST /api/forget                    → revoke the grant and drop the session
+//   GET  /api/health
+// The page itself is static (app/web/index.html on GitHub Pages); it finds this server through api.json.
+// Sessions live in memory only (header X-FV-Session). A restart just asks the user to log in again.
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { randomUUID } from "node:crypto";
+import type { T3nClient } from "@terminal3/t3n-sdk";
+import { fetchForm, formIdFromUrl, type ParsedForm } from "./forms.ts";
+import { llmMap, PROFILE_FIELDS, type FieldMap } from "./mapper.ts";
+import { grantFormVault, revokeFormVault, sendForm, sponsorUser, userSession } from "./t3n.ts";
+
+const PORT = Number(process.env.FORMVAULT_WEB_PORT ?? 8787);
+const ORIGINS = (process.env.FORMVAULT_WEB_ORIGINS ?? "https://class-now.github.io,http://localhost:8788").split(",");
+const SESSION_TTL = 60 * 60 * 1000;
+const OTP_WAIT = 10 * 60 * 1000;
+// One login per email per 10 minutes and 6 per IP per hour: the 11-22 Telegram loop sent ~10 OTP mails in 40 minutes.
+const EMAIL_GAP = 10 * 60 * 1000;
+const IP_LIMIT = 6;
+
+interface Session {
+  email: string;
+  client?: T3nClient;
+  did?: string;
+  otp?: (code: string) => void;
+  login?: Promise<void>;
+  error?: string;
+  pending?: { form: ParsedForm; fields: FieldMap[] };
+  seen: number;
+}
+const sessions = new Map<string, Session>();
+const lastLoginByEmail = new Map<string, number>();
+const loginsByIp = new Map<string, number[]>();
+
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const PROFILE_KEYS = PROFILE_FIELDS.filter((f) => !f.includes("."));
+
+export class HttpError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
+  }
+}
+
+/** Keep only known profile keys with short non-empty string values. */
+export function cleanProfile(input: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!input || typeof input !== "object") return out;
+  for (const k of PROFILE_KEYS) {
+    const v = (input as Record<string, unknown>)[k];
+    if (typeof v === "string" && v.trim() && v.length <= 200) out[k] = v.trim();
+  }
+  return out;
+}
+
+/** What the page shows for each question before the user presses Send. */
+export function planRows(form: ParsedForm, fields: FieldMap[]) {
+  return form.questions.map((q, i) => ({
+    title: q.title,
+    required: q.required,
+    profile: fields[i]?.profile ?? null,
+    text: fields[i]?.profile ? null : (fields[i]?.text ?? ""),
+  }));
+}
+
+export function rateLimitLogin(email: string, ip: string, now = Date.now()) {
+  const last = lastLoginByEmail.get(email);
+  if (last && now - last < EMAIL_GAP) throw new HttpError(429, "wait_email");
+  const recent = (loginsByIp.get(ip) ?? []).filter((t) => now - t < 60 * 60 * 1000);
+  if (recent.length >= IP_LIMIT) throw new HttpError(429, "wait_ip");
+  recent.push(now);
+  loginsByIp.set(ip, recent);
+  lastLoginByEmail.set(email, now);
+}
+
+function sweep() {
+  const now = Date.now();
+  for (const [id, s] of sessions) if (now - s.seen > SESSION_TTL) sessions.delete(id);
+}
+
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  let body = "";
+  for await (const chunk of req) {
+    body += chunk;
+    if (body.length > 20_000) throw new HttpError(413, "too_large");
+  }
+  if (!body) return {};
+  try {
+    return JSON.parse(body);
+  } catch {
+    throw new HttpError(400, "bad_json");
+  }
+}
+
+function session(req: IncomingMessage): Session {
+  const id = String(req.headers["x-fv-session"] ?? "");
+  const s = sessions.get(id);
+  if (!s) throw new HttpError(401, "no_session");
+  s.seen = Date.now();
+  return s;
+}
+const loggedIn = (s: Session) => {
+  if (!s.client || !s.did) throw new HttpError(401, "not_logged_in");
+  return s.client;
+};
+
+const withTimeout = <T>(p: Promise<T>, ms: number) =>
+  Promise.race([p, new Promise<never>((_, rej) => setTimeout(() => rej(new HttpError(504, "timeout")), ms))]);
+
+async function route(req: IncomingMessage, path: string, ip: string): Promise<unknown> {
+  if (req.method === "GET" && path === "/api/health") return { ok: true, sessions: sessions.size };
+  if (req.method !== "POST") throw new HttpError(404, "not_found");
+  const body = await readJson(req);
+
+  if (path === "/api/login") {
+    const email = String(body.email ?? "").trim().toLowerCase();
+    if (!EMAIL.test(email)) throw new HttpError(400, "bad_email");
+    rateLimitLogin(email, ip);
+    const id = randomUUID();
+    const s: Session = { email, seen: Date.now() };
+    const code = new Promise<string>((res, rej) => {
+      s.otp = res;
+      setTimeout(() => rej(new Error("code not entered in time")), OTP_WAIT);
+    });
+    s.login = (async () => {
+      const u = await userSession(email, () => code, body.locale === "ja" ? "ja" : "en");
+      await sponsorUser(u.client, u.did);
+      await grantFormVault(u.client, u.did);
+      s.client = u.client;
+      s.did = u.did;
+    })().catch((e: Error) => {
+      s.error = e.message;
+      console.error(new Date().toISOString(), "login failed:", e.message);
+    });
+    sessions.set(id, s);
+    console.log(new Date().toISOString(), "login started");
+    return { session: id };
+  }
+
+  const s = session(req);
+
+  if (path === "/api/otp") {
+    const code = String(body.code ?? "").trim();
+    if (!/^\d{4,8}$/.test(code)) throw new HttpError(400, "bad_code");
+    if (!s.otp) throw new HttpError(409, "code_already_used");
+    s.otp(code);
+    s.otp = undefined;
+    await withTimeout(s.login!, 90_000);
+    if (s.error || !s.did) throw new HttpError(400, `login_failed: ${s.error ?? "unknown"}`);
+    console.log(new Date().toISOString(), "login ok");
+    return { did: s.did };
+  }
+
+  if (path === "/api/profile") {
+    const client = loggedIn(s);
+    const profile = cleanProfile(body.profile);
+    if (!Object.keys(profile).length) throw new HttpError(400, "empty_profile");
+    const r = await client.submitUserInput({ profile });
+    return { saved: Object.keys(profile).length, refused: r.refusedFields ?? [] };
+  }
+
+  if (path === "/api/plan") {
+    loggedIn(s);
+    const url = String(body.url ?? "").trim();
+    if (!formIdFromUrl(url)) throw new HttpError(400, "bad_form_url");
+    const form = await fetchForm(url).catch((e: Error) => {
+      throw new HttpError(400, `form_unreadable: ${e.message}`);
+    });
+    const fields = await llmMap(form.questions);
+    s.pending = { form, fields };
+    return { title: form.title, rows: planRows(form, fields) };
+  }
+
+  if (path === "/api/send") {
+    const client = loggedIn(s);
+    if (!s.pending) throw new HttpError(409, "no_plan");
+    const { form, fields } = s.pending;
+    s.pending = undefined;
+    const req2 = new Set(form.questions.filter((q) => q.required).map((q) => q.entry));
+    const r = await sendForm(client, form.formId, fields, (e) => req2.has(e)).catch((e: Error) => {
+      throw new HttpError(400, `not_sent: ${e.message}`);
+    });
+    console.log(new Date().toISOString(), "form sent", r.accepted ? "accepted" : r.status);
+    return { title: form.title, ...r };
+  }
+
+  if (path === "/api/forget") {
+    if (s.client && s.did) await revokeFormVault(s.client, s.did).catch(() => {});
+    sessions.delete(String(req.headers["x-fv-session"]));
+    return { ok: true };
+  }
+
+  throw new HttpError(404, "not_found");
+}
+
+function send(res: ServerResponse, origin: string | undefined, status: number, data: unknown) {
+  const h: Record<string, string> = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+  if (origin && ORIGINS.includes(origin)) {
+    h["access-control-allow-origin"] = origin;
+    h["access-control-allow-headers"] = "content-type, x-fv-session";
+    h["access-control-allow-methods"] = "GET, POST, OPTIONS";
+    h["vary"] = "origin";
+  }
+  res.writeHead(status, h).end(status === 204 ? undefined : JSON.stringify(data));
+}
+
+export function startServer(port = PORT) {
+  setInterval(sweep, 5 * 60 * 1000).unref();
+  const server = createServer(async (req, res) => {
+    const origin = req.headers.origin;
+    if (req.method === "OPTIONS") return send(res, origin, 204, null);
+    const path = new URL(req.url ?? "/", "http://x").pathname;
+    const ip = String(req.headers["cf-connecting-ip"] ?? req.socket.remoteAddress ?? "");
+    try {
+      send(res, origin, 200, await route(req, path, ip));
+    } catch (e) {
+      const status = e instanceof HttpError ? e.status : 500;
+      if (status === 500) console.error(new Date().toISOString(), "error:", (e as Error).message);
+      send(res, origin, status, { error: (e as Error).message });
+    }
+  });
+  server.listen(port, "127.0.0.1", () => console.log(`FormVault web API on http://127.0.0.1:${port}`));
+  return server;
+}
+
+process.on("unhandledRejection", (e) => console.error(new Date().toISOString(), "unhandled:", e));
+if (process.argv[1]?.replace(/\\/g, "/").endsWith("src/web.ts")) startServer();
