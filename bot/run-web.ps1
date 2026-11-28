@@ -73,7 +73,13 @@ try {
   # 3. publish api.json (and the page) when they changed
   git -C $Pages pull --rebase -q origin gh-pages 2>&1 | Out-Null
   $apiJson = Join-Path $Pages 'api.json'
-  $want = (@{ base = $url } | ConvertTo-Json -Compress)
+  # "Sign in with Google" turns on when the web client ID is known (public value; from the env or google-client-id.txt next to this script).
+  $gid = $env:FORMVAULT_GOOGLE_CLIENT_ID
+  $gidFile = Join-Path $PSScriptRoot 'google-client-id.txt'
+  if (-not $gid -and (Test-Path $gidFile)) { $gid = (Get-Content $gidFile -Raw).Trim() }
+  $conf = [ordered]@{ base = $url }
+  if ($gid) { $conf.googleClientId = $gid }
+  $want = ($conf | ConvertTo-Json -Compress)
   $changed = $false
   if (-not (Test-Path $apiJson) -or ((Get-Content $apiJson -Raw).Trim() -ne $want)) { Set-Content -Path $apiJson -Value $want -NoNewline; $changed = $true }
   $page = Join-Path $PSScriptRoot '..\web\index.html'

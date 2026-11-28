@@ -51,7 +51,7 @@ You ──form URL──▶ Bot ──questions only──▶ Claude ──▶ f
 
 ## Using it
 
-On the web (https://class-now.github.io/formvault/app/): enter your email, type the code T3N sends you (it expires in one minute), optionally save a few profile fields, paste a public Google Form link, check which question gets which `{{profile.*}}` placeholder, and press **Send**. "Revoke access" at the bottom removes the delegation.
+On the web (https://class-now.github.io/formvault/app/): "Sign in with Google" (T3N OIDC login, `createOidcAuthInput`; your Google name goes straight into your own T3N profile, so there is nothing to type) is wired in and turns on once a Google web client ID is configured (`googleClientId` in `api.json`). Until then, or if you prefer, enter your email, type the code T3N sends you (it expires in one minute), optionally save a few profile fields, paste a public Google Form link, check which question gets which `{{profile.*}}` placeholder, type answers for the questions your profile does not cover (required ones are asked), and press **Send**. Forms that require the respondent to sign in to Google cannot be sent and are out of scope. "Revoke access" at the bottom removes the delegation.
 
 On Telegram:
 

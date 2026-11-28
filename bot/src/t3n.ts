@@ -6,6 +6,7 @@ import {
   T3nClient,
   TenantClient,
   createEmailOtpAuthInput,
+  createOidcAuthInput,
   createEthAuthInput,
   eth_get_address,
   fetchTrustedManifest,
@@ -51,6 +52,17 @@ export async function operator() {
 export async function userSession(email: string, getOtpCode: () => Promise<string>, locale = "en") {
   const client = await baseClient();
   const did = await client.authenticate(createEmailOtpAuthInput({ email, getOtpCode, locale }));
+  return { client, did: did.toString() };
+}
+
+/**
+ * Per-user session from "Sign in with Google". T3N mints a nonce; `getIdToken(nonce)` resolves with the
+ * Google ID token the page obtained with that nonce. The DID is keyed on the Google email, so the same
+ * person signing in later by email OTP lands on the same DID.
+ */
+export async function googleSession(getIdToken: (nonce: string) => Promise<string>) {
+  const client = await baseClient();
+  const did = await client.authenticate(createOidcAuthInput({ provider: process.env.T3N_OIDC_PROVIDER ?? "google", getIdToken }));
   return { client, did: did.toString() };
 }
 

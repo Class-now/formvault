@@ -1,6 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanProfile, planRows, rateLimitLogin, HttpError } from "./web.ts";
+import { applyAnswers, cleanProfile, planRows, profileFromIdToken, rateLimitLogin, HttpError } from "./web.ts";
+
+test("applyAnswers fills only unmapped questions", () => {
+  const f = applyAnswers(
+    [{ entry: "entry.1", profile: "first_name" }, { entry: "entry.2", text: "" }],
+    { "entry.1": "hijack", "entry.2": "Because" },
+  );
+  assert.deepEqual(f, [{ entry: "entry.1", profile: "first_name" }, { entry: "entry.2", text: "Because" }]);
+  assert.deepEqual(applyAnswers([{ entry: "e", text: "x" }], null), [{ entry: "e", text: "x" }]);
+});
+
+test("profileFromIdToken reads Google name claims", () => {
+  const tok = (o: object) => `h.${Buffer.from(JSON.stringify(o)).toString("base64url")}.s`;
+  assert.deepEqual(profileFromIdToken(tok({ given_name: "花子", family_name: "山田", name: "山田花子" })), { first_name: "花子", last_name: "山田" });
+  assert.deepEqual(profileFromIdToken(tok({ name: "Ada" })), { first_name: "Ada" });
+  assert.deepEqual(profileFromIdToken("garbage"), {});
+});
 
 test("cleanProfile keeps known keys only, trims, drops empty and long values", () => {
   const p = cleanProfile({ first_name: " Ada ", last_name: "", evil: "x", address: "a".repeat(201), role: 3 });
@@ -19,8 +35,8 @@ test("planRows shows the placeholder target or the literal text", () => {
   };
   const rows = planRows(form, [{ entry: "entry.1", profile: "first_name" }, { entry: "entry.2", text: "" }]);
   assert.deepEqual(rows, [
-    { title: "Name", required: true, profile: "first_name", text: null },
-    { title: "Note", required: false, profile: null, text: "" },
+    { entry: "entry.1", title: "Name", required: true, kind: "text", options: [], profile: "first_name", text: null },
+    { entry: "entry.2", title: "Note", required: false, kind: "text", options: [], profile: null, text: "" },
   ]);
 });
 

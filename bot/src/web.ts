@@ -13,7 +13,7 @@ import { randomUUID } from "node:crypto";
 import type { T3nClient } from "@terminal3/t3n-sdk";
 import { fetchForm, formIdFromUrl, type ParsedForm } from "./forms.ts";
 import { llmMap, PROFILE_FIELDS, type FieldMap } from "./mapper.ts";
-import { grantFormVault, revokeFormVault, sendForm, sponsorUser, userSession } from "./t3n.ts";
+import { googleSession, grantFormVault, revokeFormVault, sendForm, sponsorUser, userSession } from "./t3n.ts";
 
 const PORT = Number(process.env.FORMVAULT_WEB_PORT ?? 8787);
 const ORIGINS = (process.env.FORMVAULT_WEB_ORIGINS ?? "https://class-now.github.io,http://localhost:8788").split(",");
@@ -60,11 +60,42 @@ export function cleanProfile(input: unknown): Record<string, string> {
 /** What the page shows for each question before the user presses Send. */
 export function planRows(form: ParsedForm, fields: FieldMap[]) {
   return form.questions.map((q, i) => ({
+    entry: q.entry,
     title: q.title,
     required: q.required,
+    kind: q.kind,
+    options: q.options,
     profile: fields[i]?.profile ?? null,
     text: fields[i]?.profile ? null : (fields[i]?.text ?? ""),
   }));
+}
+
+/**
+ * Answers the user typed on the confirmation screen for questions with no profile field.
+ * They replace the draft text of those questions only; a profile-mapped question is never overridden.
+ */
+export function applyAnswers(fields: FieldMap[], answers: unknown): FieldMap[] {
+  if (!answers || typeof answers !== "object") return fields;
+  const a = answers as Record<string, unknown>;
+  return fields.map((f) => {
+    const v = a[f.entry];
+    if (f.profile || typeof v !== "string") return f;
+    return { entry: f.entry, text: v.slice(0, 2000) };
+  });
+}
+
+/** Name claims of a Google ID token → T3N profile fields. The token itself was verified by the T3N node. */
+export function profileFromIdToken(idToken: string): Record<string, string> {
+  try {
+    const c = JSON.parse(Buffer.from(idToken.split(".")[1] ?? "", "base64url").toString("utf8"));
+    const out: Record<string, string> = {};
+    if (typeof c.given_name === "string" && c.given_name) out.first_name = c.given_name;
+    if (typeof c.family_name === "string" && c.family_name) out.last_name = c.family_name;
+    if (!out.first_name && typeof c.name === "string" && c.name) out.first_name = c.name;
+    return out;
+  } catch {
+    return {};
+  }
 }
 
 export function rateLimitLogin(email: string, ip: string, now = Date.now()) {
@@ -141,7 +172,62 @@ async function route(req: IncomingMessage, path: string, ip: string): Promise<un
     return { session: id };
   }
 
+  if (path === "/api/google/start") {
+    // No email is sent on this path, but keep a per-IP cap so nobody can pile up T3N handshakes.
+    rateLimitLogin(`google:${randomUUID()}`, ip);
+    const id = randomUUID();
+    const s: Session = { email: "", seen: Date.now() };
+    let gotNonce!: (n: string) => void;
+    const nonce = new Promise<string>((res) => (gotNonce = res));
+    const token = new Promise<string>((res, rej) => {
+      s.otp = res; // reused: resolves with the Google ID token instead of an OTP
+      setTimeout(() => rej(new Error("Google sign-in not finished in time")), OTP_WAIT);
+    });
+    s.login = (async () => {
+      const u = await googleSession((n) => {
+        gotNonce(n);
+        return token;
+      });
+      await sponsorUser(u.client, u.did);
+      await grantFormVault(u.client, u.did);
+      s.client = u.client;
+      s.did = u.did;
+    })().catch((e: Error) => {
+      s.error = e.message;
+      gotNonce("");
+      console.error(new Date().toISOString(), "google login failed:", e.message);
+    });
+    sessions.set(id, s);
+    const n = await withTimeout(nonce, 30_000);
+    if (!n) throw new HttpError(502, `login_failed: ${s.error ?? "no nonce"}`);
+    return { session: id, nonce: n };
+  }
+
   const s = session(req);
+
+  if (path === "/api/google/finish") {
+    const idToken = String(body.idToken ?? "");
+    if (idToken.split(".").length !== 3) throw new HttpError(400, "bad_token");
+    if (!s.otp) throw new HttpError(409, "code_already_used");
+    s.otp(idToken);
+    s.otp = undefined;
+    await withTimeout(s.login!, 90_000);
+    if (s.error || !s.did) throw new HttpError(400, `login_failed: ${s.error ?? "unknown"}`);
+    // Put the Google name into the user's own T3N profile so {{profile.first_name}} etc. resolve without typing.
+    const profile = profileFromIdToken(idToken);
+    let saved = 0;
+    if (Object.keys(profile).length) {
+      saved = await s
+        .client!.submitUserInput({ profile })
+        .then(() => Object.keys(profile).length)
+        .catch((e: Error) => {
+          console.error(new Date().toISOString(), "profile from google failed:", e.message);
+          return 0;
+        });
+    }
+    console.log(new Date().toISOString(), "google login ok");
+    return { did: s.did, profileSaved: saved };
+  }
 
   if (path === "/api/otp") {
     const code = String(body.code ?? "").trim();
@@ -178,7 +264,10 @@ async function route(req: IncomingMessage, path: string, ip: string): Promise<un
   if (path === "/api/send") {
     const client = loggedIn(s);
     if (!s.pending) throw new HttpError(409, "no_plan");
-    const { form, fields } = s.pending;
+    const { form } = s.pending;
+    const fields = applyAnswers(s.pending.fields, body.answers);
+    const missing = form.questions.filter((q, i) => q.required && !fields[i]?.profile && !fields[i]?.text?.trim());
+    if (missing.length) throw new HttpError(400, `answer_required: ${missing.map((q) => q.title).join(" / ")}`);
     s.pending = undefined;
     const req2 = new Set(form.questions.filter((q) => q.required).map((q) => q.entry));
     const r = await sendForm(client, form.formId, fields, (e) => req2.has(e)).catch((e: Error) => {

@@ -50,9 +50,16 @@
 
   <section class="card" id="s1">
     <h2><span class="num">1</span><span data-t="s1"></span></h2>
+    <div id="g-box" hidden>
+      <button id="b-google" data-t="google"></button>
+      <div id="g-btn" style="margin-top:12px;display:flex;justify-content:center"></div>
+      <p class="small"><a href="#" id="to-email" data-t="useEmail"></a></p>
+    </div>
+    <div id="email-box">
     <label for="email" data-t="email"></label>
     <input id="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com">
     <button id="b-login" data-t="sendCode"></button>
+    </div>
     <div id="otp-box" hidden>
       <label for="otp" data-t="code"></label>
       <input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456">
@@ -105,34 +112,34 @@ const T = {
   ja: {
     tagline: "Google フォームを、あなたの個人情報を見せずに自動入力するエージェント。インストールは要りません。",
     how: "<b>しくみ</b>：名前や住所は、あなた自身の Terminal 3 のデジタル ID の金庫（TEE）に入ります。FormVault が書くのは <code>{{profile.first_name}}</code> のような目印だけで、本物の値に差し替えて送るのは金庫の中です。FormVault のサーバーは値を保存しません。",
-    s1: "メールでログイン", email: "メールアドレス", sendCode: "コードを送る", code: "メールに届いた数字のコード", login: "ログイン",
+    s1: "ログイン", google: "Google でログイン", googleNext: "下の Google のボタンを押してください。", useEmail: "Google を使わずメールのコードでログインする", email: "メールアドレス", sendCode: "コードを送る", code: "メールに届いた数字のコード", login: "ログイン",
     s2: "金庫に入れる情報（あとで変えられます）", s2note: "空欄のままでも大丈夫です。入れた項目だけフォームで使います。",
     last: "姓", first: "名", address: "住所", role: "所属・職業", dob: "生年月日", save: "金庫に保存", skip: "今は入れない",
     s3: "Google フォームを貼る", url: "フォームのリンク（docs.google.com/forms/…）", check: "設問を読む",
-    planNote: "{{…}} の部分は金庫の中で本物の値になります。メール欄はログインに使ったアドレスが入ります。",
+    planNote: "{{…}} の部分は金庫の中で本物の値になります。メール欄はログインに使ったアドレスが入ります。それ以外の欄はここで入れてください（* は必須）。",
     send: "この内容で送信", sofar: "これまでの利用", users: "人が利用", sent: "件を送信", dash: "利用の推移", forget: "アクセスを取り消してログアウト",
     foot: "Terminal 3 の開発者向けサンドボックスで動いています。最初の利用分のクレジットは FormVault が負担します。",
     sending: "送っています…", codeSent: "コードをメールで送りました。有効期限は1分なので、届いたらすぐ入れてください。迷惑メールのフォルダに入ることもあります。", loggingIn: "ログインしています（20 秒ほど）…",
     loggedIn: "ログインしました。", saved: (n) => `${n} 項目を金庫に保存しました。`, reading: "フォームを読んでいます…", blank: "（空欄）",
     sentOk: (t) => `「${t}」を送信しました。あなたの情報は金庫の外に出ていません。`, skipped: (s) => `金庫に無い項目は空欄にしました：${s}`,
     forgot: "取り消しました。", noServer: "サーバーにつながりません。少し時間をおいて開き直してください。",
-    errors: { wait_email: "このアドレスには少し前にコードを送りました。10 分ほど待ってからもう一度どうぞ。", wait_ip: "試した回数が多すぎます。1 時間ほど待ってください。", bad_email: "メールアドレスの形が正しくありません。", bad_code: "数字のコードを入れてください。", bad_form_url: "Google フォームのリンク（docs.google.com/forms/d/e/…）を貼ってください。", no_session: "時間が経ったのでログインし直してください。", not_logged_in: "先にログインしてください。", empty_profile: "どれか 1 つ入れてください。" },
+    errors: { answer_required: "* の欄を入れてください。", bad_token: "Google のログインをもう一度やり直してください。", wait_email: "このアドレスには少し前にコードを送りました。10 分ほど待ってからもう一度どうぞ。", wait_ip: "試した回数が多すぎます。1 時間ほど待ってください。", bad_email: "メールアドレスの形が正しくありません。", bad_code: "数字のコードを入れてください。", bad_form_url: "Google フォームのリンク（docs.google.com/forms/d/e/…）を貼ってください。", no_session: "時間が経ったのでログインし直してください。", not_logged_in: "先にログインしてください。", empty_profile: "どれか 1 つ入れてください。" },
   },
   en: {
     tagline: "An agent that fills Google Forms for you without ever seeing your personal data. Nothing to install.",
     how: "<b>How it works</b>: your name and address live in your own Terminal 3 identity vault (a TEE). FormVault only writes placeholders like <code>{{profile.first_name}}</code>; the enclave swaps in the real values when it posts the form. The FormVault server stores nothing.",
-    s1: "Log in with email", email: "Email", sendCode: "Send me a code", code: "The code from the email", login: "Log in",
+    s1: "Log in", google: "Sign in with Google", googleNext: "Now press the Google button below.", useEmail: "Use an email code instead of Google", email: "Email", sendCode: "Send me a code", code: "The code from the email", login: "Log in",
     s2: "What goes in your vault (change any time)", s2note: "Leave anything blank. Only what you fill in is used.",
     last: "Last name", first: "First name", address: "Address", role: "Role / organisation", dob: "Date of birth", save: "Save to my vault", skip: "Skip for now",
     s3: "Paste a Google Form", url: "Form link (docs.google.com/forms/…)", check: "Read the questions",
-    planNote: "Values in {{…}} are filled inside the enclave. Email questions get the address you logged in with.",
+    planNote: "Values in {{…}} are filled inside the enclave. Email questions get the address you logged in with. Fill in the other questions here (* = required).",
     send: "Send it", sofar: "Usage so far", users: "users", sent: "forms sent", dash: "Usage over time", forget: "Revoke access and log out",
     foot: "Runs on the Terminal 3 developer sandbox. FormVault pays for your first credits.",
     sending: "Sending…", codeSent: "Code sent. It expires in 1 minute, so enter it right away (check spam too).", loggingIn: "Logging in (about 20 s)…",
     loggedIn: "Logged in.", saved: (n) => `Saved ${n} field(s) to your vault.`, reading: "Reading the form…", blank: "(blank)",
     sentOk: (t) => `Sent "${t}". Your data never left the enclave.`, skipped: (s) => `Left blank (not in your vault): ${s}`,
     forgot: "Revoked.", noServer: "Can't reach the server. Please try again in a minute.",
-    errors: { wait_email: "A code was sent to this address recently. Try again in 10 minutes.", wait_ip: "Too many tries. Please wait an hour.", bad_email: "That email doesn't look right.", bad_code: "Enter the numeric code.", bad_form_url: "Paste a Google Forms link (docs.google.com/forms/d/e/…).", no_session: "Session expired — please log in again.", not_logged_in: "Log in first.", empty_profile: "Fill in at least one field." },
+    errors: { answer_required: "Please fill in the * questions.", bad_token: "Please sign in with Google again.", wait_email: "A code was sent to this address recently. Try again in 10 minutes.", wait_ip: "Too many tries. Please wait an hour.", bad_email: "That email doesn't look right.", bad_code: "Enter the numeric code.", bad_form_url: "Paste a Google Forms link (docs.google.com/forms/d/e/…).", no_session: "Session expired — please log in again.", not_logged_in: "Log in first.", empty_profile: "Fill in at least one field." },
   },
 };
 const LABEL = { first_name: ["名", "First name"], last_name: ["姓", "Last name"], address: ["住所", "Address"], role: ["所属・職業", "Role"], date_of_birth: ["生年月日", "Date of birth"], country_of_residence: ["国", "Country"], phone_number: ["電話", "Phone"], gender: ["性別", "Gender"], email_address: ["メール", "Email"], "verified_contacts.email.value": ["ログインのメール", "Login email"] };
@@ -146,16 +153,13 @@ langLink.textContent = lang === "ja" ? "English" : "日本語";
 langLink.href = `?lang=${lang === "ja" ? "en" : "ja"}`;
 
 const $ = (id) => document.getElementById(id);
-let API = null;
+let API = null, CONF = null;
 let sid = sessionStorage.getItem("fv-session") || "";
 const say = (id, text, kind = "") => { const m = $(id); m.textContent = text; m.className = "msg " + kind; };
 const errText = (e) => { const k = String(e).split(":")[0]; return t.errors[k] || String(e); };
 
 async function api(path, body) {
-  if (!API) {
-    const r = await fetch(`../api.json?t=${Date.now()}`, { cache: "no-store" });
-    API = (await r.json()).base;
-  }
+  if (!API) await loadConf();
   let r;
   try {
     r = await fetch(API + path, { method: "POST", headers: { "content-type": "application/json", "x-fv-session": sid }, body: JSON.stringify(body || {}) });
@@ -204,8 +208,15 @@ $("b-plan").onclick = () => busy($("b-plan"), async () => {
       const li = document.createElement("li");
       const target = row.profile ? `{{profile.${row.profile}}}` : row.text ? `"${row.text}"` : t.blank;
       const name = row.profile && LABEL[row.profile] ? ` ${LABEL[row.profile][lang === "ja" ? 0 : 1]}` : "";
-      li.innerHTML = `${row.title.replace(/[<&]/g, (c) => ({ "<": "&lt;", "&": "&amp;" })[c])}${row.required ? " *" : ""}<br>→ <code></code>${name}`;
-      li.querySelector("code").textContent = target;
+      const esc = (x) => x.replace(/[<&"]/g, (c) => ({ "<": "&lt;", "&": "&amp;", '"': "&quot;" })[c]);
+      if (row.profile) {
+        li.innerHTML = `${esc(row.title)}${row.required ? " *" : ""}<br>→ <code></code>${name}`;
+        li.querySelector("code").textContent = target;
+      } else if (row.kind === "choice" && row.options && row.options.length) {
+        li.innerHTML = `${esc(row.title)}${row.required ? " *" : ""}<br><select data-entry="${esc(row.entry)}" style="width:100%;padding:10px;border-radius:10px;background:#0c0e12;color:#e8eaed;border:1px solid #2a2f3a"><option value=""></option>${row.options.map((o) => `<option${o === row.text ? " selected" : ""}>${esc(o)}</option>`).join("")}</select>`;
+      } else {
+        li.innerHTML = `${esc(row.title)}${row.required ? " *" : ""}<br><input data-entry="${esc(row.entry)}" value="${esc(row.text || "")}">`;
+      }
       return li;
     }));
     $("plan-box").hidden = false; say("m3", "");
@@ -214,7 +225,9 @@ $("b-plan").onclick = () => busy($("b-plan"), async () => {
 $("b-send").onclick = () => busy($("b-send"), async () => {
   say("m3", t.sending);
   try {
-    const r = await api("/api/send");
+    const answers = {};
+    document.querySelectorAll("#plan [data-entry]").forEach((el) => (answers[el.dataset.entry] = el.value));
+    const r = await api("/api/send", { answers });
     $("plan-box").hidden = true;
     say("m3", (r.accepted ? t.sentOk(r.title) : `HTTP ${r.status}`) + (r.skipped && r.skipped.length ? "\n" + t.skipped(r.skipped.join(", ")) : ""), r.accepted ? "ok" : "err");
     loadStats();
@@ -232,8 +245,38 @@ async function loadStats() {
     if (last) { $("st-u").textContent = last.users; $("st-s").textContent = last.submissions; }
   } catch {}
 }
+async function loadConf() {
+  const r = await fetch(`../api.json?t=${Date.now()}`, { cache: "no-store" });
+  CONF = await r.json();
+  API = CONF.base;
+}
+let gLoaded = null;
+const loadGsi = () => (gLoaded ??= new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://accounts.google.com/gsi/client"; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); }));
+$("b-google").onclick = () => busy($("b-google"), async () => {
+  say("m1", t.sending);
+  try {
+    const r = await api("/api/google/start");
+    sid = r.session; sessionStorage.setItem("fv-session", sid);
+    await loadGsi();
+    google.accounts.id.initialize({
+      client_id: CONF.googleClientId, nonce: r.nonce, ux_mode: "popup", auto_select: false,
+      callback: async (resp) => {
+        say("m1", t.loggingIn);
+        try {
+          await api("/api/google/finish", { idToken: resp.credential });
+          say("m1", t.loggedIn, "ok"); $("g-box").hidden = true; step(3);
+        } catch (e) { say("m1", errText(e.message), "err"); }
+      },
+    });
+    google.accounts.id.renderButton($("g-btn"), { type: "standard", size: "large", text: "signin_with", locale: lang });
+    $("b-google").hidden = true;
+    say("m1", t.googleNext);
+  } catch (e) { say("m1", errText(e.message), "err"); }
+});
+$("to-email").onclick = (ev) => { ev.preventDefault(); $("g-box").hidden = true; $("email-box").hidden = false; };
 loadStats();
 step(1);
+loadConf().then(() => { if (CONF.googleClientId) { $("g-box").hidden = false; $("email-box").hidden = true; } }).catch(() => {});
 </script>
 </body>
 </html>
