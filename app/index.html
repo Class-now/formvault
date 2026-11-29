@@ -277,7 +277,8 @@ $("b-google").onclick = () => busy($("b-google"), async () => {
 $("to-email").onclick = (ev) => { ev.preventDefault(); $("g-box").hidden = true; $("email-box").hidden = false; };
 loadStats();
 step(1);
-loadConf().then(() => { if (CONF.googleClientId) { $("g-box").hidden = false; $("email-box").hidden = true; } }).catch(() => {});
+// Google sign-in shows when api.json has a client ID and either says googleDefault (live for everyone) or the link has ?google=1 (trying it before it goes live).
+loadConf().then(() => { if (CONF.googleClientId && (CONF.googleDefault || new URLSearchParams(location.search).has("google"))) { $("g-box").hidden = false; $("email-box").hidden = true; } }).catch(() => {});
 </script>
 </body>
 </html>
