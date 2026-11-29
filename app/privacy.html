@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FormVault プライバシーポリシー / Privacy Policy</title>
+<meta name="description" content="FormVault が受け取る情報、その使い道、渡す先、保存期間、取り消し方。What FormVault receives, how it is used, who it goes to, how long it is kept, and how to revoke it.">
+<style>
+  :root { --bg:#0f1115; --card:#181b22; --line:#2a2f3a; --fg:#e8eaed; --mut:#9aa0a6; --acc:#4f8cff; --ok:#3ccf8e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.7 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width:680px; margin:0 auto; padding:20px 16px 60px; }
+  h1 { font-size:24px; margin:8px 0 4px; }
+  h2 { font-size:17px; margin:26px 0 8px; padding-top:14px; border-top:1px solid var(--line); }
+  p, li { font-size:15px; }
+  ul { padding-left:20px; }
+  li { margin:4px 0; }
+  .sub { color:var(--mut); font-size:13px; margin:0 0 16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; margin:14px 0; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; vertical-align:top; padding:8px 6px; border-top:1px solid var(--line); }
+  th { color:var(--mut); font-weight:600; white-space:nowrap; }
+  .wrap { overflow-x:auto; }
+  code { color:var(--ok); font-size:13px; word-break:break-all; }
+  a { color:var(--acc); }
+  .lang { float:right; font-size:13px; }
+  .small { font-size:13px; color:var(--mut); }
+  article[lang="en"] { display:none; }
+  html[lang="en"] article[lang="ja"] { display:none; }
+  html[lang="en"] article[lang="en"] { display:block; }
+</style>
+</head>
+<body>
+<main>
+  <a class="lang" id="lang" href="?lang=en">English</a>
+
+  <article lang="ja">
+    <h1>FormVault プライバシーポリシー</h1>
+    <p class="sub">制定・施行 2026 年 11 月 29 日</p>
+
+    <div class="card">
+      FormVault は、名前などの個人情報を <b>あなた自身の Terminal 3 のデジタル ID の金庫（TEE）</b> に置いたまま、Google フォームの回答を送るエージェントです。FormVault のサーバーはデータベースを持たず、あなたのプロフィールの値やフォームの回答を保存しません。このページでは、FormVault が受け取る情報、その使い道、渡す先、保存期間、取り消し方を説明します。
+    </div>
+
+    <h2>1. 運営者と連絡先</h2>
+    <p>FormVault は、日本の大学生が個人で開発・運営しているオープンソースのソフトウェアです（ソースコード <a href="https://github.com/Class-now/formvault">github.com/Class-now/formvault</a>、MIT ライセンス）。このページについての質問、データの取り消し・削除の依頼は、<a href="https://github.com/Class-now/formvault/issues">GitHub の Issues</a> にお寄せください。個人情報を Issue に書かないでください。こちらから連絡を取る方法を返信でご案内します。</p>
+
+    <h2>2. 受け取る情報と使い道</h2>
+    <div class="wrap"><table>
+      <tr><th>場面</th><th>受け取るもの</th><th>使い道と扱い</th></tr>
+      <tr><td>Google でログイン</td><td>Google の ID トークン（メールアドレス、氏名・姓・名、プロフィール画像の URL、Google アカウントの ID）。要求する範囲は <code>openid</code>・<code>email</code>・<code>profile</code> の 3 つだけです</td><td>トークンを Terminal 3 に渡してログインします（Terminal 3 がトークンを確かめ、あなたの ID を開きます）。トークンの姓・名（無ければ氏名）だけを、あなた自身の Terminal 3 のプロフィールに保存し、フォームの氏名欄に使えるようにします。FormVault のサーバーはトークンをログインの間だけメモリに持ち、保存しません。プロフィール画像の URL とアカウントの ID は使いません</td></tr>
+      <tr><td>メールのコードでログイン</td><td>メールアドレス</td><td>Terminal 3 があなたにログイン用のコードを送るために使います。同じアドレスにコードを送りすぎないよう、アドレスと送った時刻をメモリに最長 10 分持ちます。ログインの状態（5 を参照）にもアドレスを最長 1 時間持ちます</td></tr>
+      <tr><td>金庫に入れる情報</td><td>あなたが入れた姓・名・住所・所属・生年月日</td><td>そのまま Terminal 3 のあなたのプロフィールに送ります。FormVault のサーバーは保存もログへの記録もしません</td></tr>
+      <tr><td>フォームを貼る</td><td>Google フォームのリンクと、公開されている設問の文・選択肢</td><td>どの設問に金庫のどの項目を入れるかを決めるため、設問の文と選択肢だけを Anthropic の Claude（AI）に送ります。あなたの回答やプロフィールの値は送りません。決めた対応（設問 → <code>{{profile.first_name}}</code> のような目印）は、送信のために Terminal 3 の金庫の中の記録に置かれます</td></tr>
+      <tr><td>確認画面で入れた回答</td><td>金庫に無い設問に、あなたが画面で入れた回答</td><td>送信のために FormVault のサーバーを通って Terminal 3 の金庫に渡ります。サーバーは保存もログへの記録もしません</td></tr>
+      <tr><td>送信</td><td>—</td><td>金庫（TEE）の中で目印を本物の値に差し替え、Google フォームに送ります。今の版では、金庫から Google のサーバー上で動く小さな中継（Google Apps Script、保存も記録もしない。<a href="https://github.com/Class-now/formvault/blob/main/relay/Code.gs">ソース</a>）を通して Google フォームに届けます。FormVault のサーバーとエージェントは差し替えた後の値を見ません</td></tr>
+      <tr><td>技術的な情報</td><td>IP アドレス、ブラウザに置くセッションの番号</td><td>IP アドレスはログインの試行回数を数えるためにメモリに最長 1 時間持ちます。セッションの番号はブラウザの sessionStorage にだけ置き、タブを閉じると消えます。サーバーのログには時刻と出来事の種類（ログインの開始・成否、送信の成否）とエラーの文だけを書き、プロフィールの値・回答・トークンは書きません</td></tr>
+    </table></div>
+    <p>受け取った情報を、広告、販売、利用者の分析、AI の学習に使うことはありません。あなたが頼んだログインと送信のためだけに使います。</p>
+
+    <h2>3. 情報を渡す先</h2>
+    <ul>
+      <li><b>Terminal 3</b>（デジタル ID と金庫の提供元）: ログイン、プロフィールの保存、金庫の中での送信。Terminal 3 での扱いは同社のプライバシーポリシーによります。</li>
+      <li><b>Google</b>: Google でのログイン、あなたが送るフォームの宛先（Google フォーム）、上記の中継（Google Apps Script）。</li>
+      <li><b>Anthropic</b>: 設問の文と選択肢だけ（回答・個人情報は送りません）。</li>
+      <li><b>Cloudflare</b>: このページから FormVault のサーバーへの通信を運ぶトンネル（HTTPS で暗号化されています）。</li>
+      <li><b>GitHub</b>: このページ（GitHub Pages）を配信しています。GitHub が配信のためにアクセスの記録を取ることがあります。</li>
+    </ul>
+    <p>法令に基づく場合を除き、これ以外の第三者に情報を渡しません。</p>
+
+    <h2>4. Google のユーザーデータの扱い</h2>
+    <p>FormVault が Google の API から受け取った情報の利用と他のアプリへの移転は、<a href="https://developers.google.com/terms/api-services-user-data-policy">Google API サービスのユーザーデータに関するポリシー</a>（限定使用の要件を含む）に従います。FormVault は Gmail・Google ドライブ・連絡先などには触れません。</p>
+
+    <h2>5. 保存期間</h2>
+    <ul>
+      <li>ログインの状態（セッション）: FormVault のサーバーのメモリだけに置き、1 時間使わなければ消えます。サーバーを再起動しても消えます。</li>
+      <li>試行回数を数えるためのメールアドレス・IP アドレス: メモリに最長 1 時間。</li>
+      <li>Terminal 3 のプロフィール: あなたが消すまで Terminal 3 に残ります（下の 6）。</li>
+      <li>利用の数（利用者の人数と送信の件数）: 金庫の中の記録で数え、合計の数字だけを<a href="../">利用の推移のページ</a>に公開します。誰が使ったかは公開しません。</li>
+    </ul>
+
+    <h2>6. 取り消しと削除</h2>
+    <ul>
+      <li><a href="./">アプリの画面</a>の「アクセスを取り消してログアウト」で、FormVault にあなたの ID から送信させる許可を取り消せます。</li>
+      <li>Google でログインした場合は、<a href="https://myaccount.google.com/connections">Google アカウントの「サードパーティ製のアプリとサービス」</a>から FormVault を削除できます。</li>
+      <li>Terminal 3 のプロフィールに保存した値の削除は、Terminal 3 の案内に従ってください。FormVault 側の記録の削除の依頼は 1 の連絡先で受け付けます。</li>
+    </ul>
+
+    <h2>7. 安全のための取り組み</h2>
+    <p>通信はすべて HTTPS です。プロフィールの値は Terminal 3 の金庫（TEE）の中でだけ本物の値に戻り、FormVault のサーバーにはデータベースがありません。ログインのコードの送信回数に上限を設け、受け取る文の長さも制限しています。ソースコードはすべて公開しており、誰でも確かめられます。</p>
+
+    <h2>8. 子どもの利用</h2>
+    <p>13 歳未満の方は使わないでください。</p>
+
+    <h2>9. このポリシーの変更</h2>
+    <p>内容を変えるときはこのページを更新し、上の日付を改めます。変更の履歴は GitHub のリポジトリに残ります。</p>
+    <p class="small"><a href="./">FormVault に戻る</a></p>
+  </article>
+
+  <article lang="en">
+    <h1>FormVault Privacy Policy</h1>
+    <p class="sub">Effective 29 November 2026</p>
+
+    <div class="card">
+      FormVault is an agent that sends Google Form answers while your personal data stays in <b>your own Terminal 3 identity vault (a TEE)</b>. The FormVault server has no database and does not store your profile values or your form answers. This page explains what FormVault receives, how it is used, who it goes to, how long it is kept, and how to revoke it.
+    </div>
+
+    <h2>1. Who runs FormVault and how to reach us</h2>
+    <p>FormVault is open-source software built and run by an individual university student in Japan (source code: <a href="https://github.com/Class-now/formvault">github.com/Class-now/formvault</a>, MIT licence). For questions about this policy or to ask for revocation or deletion, open an issue on <a href="https://github.com/Class-now/formvault/issues">GitHub Issues</a>. Please do not put personal data in the issue; we will reply with a way to contact us privately.</p>
+
+    <h2>2. What we receive and how we use it</h2>
+    <div class="wrap"><table>
+      <tr><th>When</th><th>What</th><th>Use and handling</th></tr>
+      <tr><td>Sign in with Google</td><td>Your Google ID token (email address, full, given and family name, profile picture URL, Google account ID). We request only <code>openid</code>, <code>email</code> and <code>profile</code></td><td>The token is passed to Terminal 3 to sign you in (Terminal 3 verifies it and opens your identity). Only your given and family name (or your full name if those are missing) from the token are saved to your own Terminal 3 profile so name questions can be filled. The FormVault server holds the token in memory only while you sign in and never stores it. The picture URL and account ID are not used</td></tr>
+      <tr><td>Sign in with an email code</td><td>Your email address</td><td>Used by Terminal 3 to email you a one-time code. To avoid flooding an inbox, the address and the time of the last code are kept in memory for up to 10 minutes. Your signed-in session (see 5) also holds the address for up to one hour</td></tr>
+      <tr><td>Your vault</td><td>The last name, first name, address, role and date of birth you type</td><td>Sent straight to your Terminal 3 profile. The FormVault server neither stores nor logs them</td></tr>
+      <tr><td>Pasting a form</td><td>The Google Form link and its public question titles and options</td><td>To decide which vault field fits which question, only the question titles and options are sent to Anthropic's Claude (AI). Your answers and profile values are never sent. The resulting map (question → placeholder such as <code>{{profile.first_name}}</code>) is kept in the Terminal 3 vault's storage so the form can be sent</td></tr>
+      <tr><td>Answers typed on the confirmation screen</td><td>Answers you type for questions that have no vault field</td><td>Passed through the FormVault server to the Terminal 3 vault for sending. The server neither stores nor logs them</td></tr>
+      <tr><td>Sending</td><td>—</td><td>Inside the vault (TEE) the placeholders are replaced with your real values and the form is sent to Google Forms. In the current version the vault delivers it through a small relay that runs on Google's servers (Google Apps Script, no storage or logging, <a href="https://github.com/Class-now/formvault/blob/main/relay/Code.gs">source</a>). The FormVault server and agent never see the filled-in values</td></tr>
+      <tr><td>Technical data</td><td>Your IP address and a session number kept in your browser</td><td>Your IP address is kept in memory for up to one hour to count sign-in attempts. The session number is kept only in your browser's sessionStorage and disappears when you close the tab. Server logs contain only the time, the kind of event (sign-in started/succeeded/failed, form sent or not) and error messages, never profile values, answers or tokens</td></tr>
+    </table></div>
+    <p>We do not use anything we receive for advertising, sale, profiling or AI training. It is used only to sign you in and send the forms you ask us to send.</p>
+
+    <h2>3. Who we share it with</h2>
+    <ul>
+      <li><b>Terminal 3</b> (the identity and vault provider): sign-in, saving your profile, and sending inside the vault. Terminal 3's own privacy policy applies to its handling.</li>
+      <li><b>Google</b>: Google sign-in, the form you send to (Google Forms), and the relay above (Google Apps Script).</li>
+      <li><b>Anthropic</b>: question titles and options only (no answers, no personal data).</li>
+      <li><b>Cloudflare</b>: the tunnel that carries traffic from this page to the FormVault server (encrypted with HTTPS).</li>
+      <li><b>GitHub</b>: serves this page (GitHub Pages) and may keep access logs to do so.</li>
+    </ul>
+    <p>We do not share your information with anyone else unless required by law.</p>
+
+    <h2>4. Google user data</h2>
+    <p>FormVault's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements. FormVault does not access Gmail, Google Drive, Contacts or any other Google data.</p>
+
+    <h2>5. How long we keep it</h2>
+    <ul>
+      <li>Your signed-in session: in the FormVault server's memory only, deleted after one hour without use or when the server restarts.</li>
+      <li>Email and IP addresses used to count attempts: in memory for up to one hour.</li>
+      <li>Your Terminal 3 profile: kept by Terminal 3 until you delete it (see 6).</li>
+      <li>Usage counts (number of users and forms sent): counted in the vault's storage; only the totals are published on the <a href="../">usage page</a>. Who used FormVault is never published.</li>
+    </ul>
+
+    <h2>6. Revoking access and deleting data</h2>
+    <ul>
+      <li>Use “Revoke access and log out” in <a href="./?lang=en">the app</a> to withdraw FormVault's permission to send from your identity.</li>
+      <li>If you signed in with Google, you can remove FormVault under <a href="https://myaccount.google.com/connections">Third-party apps &amp; services</a> in your Google Account.</li>
+      <li>To delete values saved in your Terminal 3 profile, follow Terminal 3's instructions. Requests to delete anything on FormVault's side go to the contact in section 1.</li>
+    </ul>
+
+    <h2>7. Security</h2>
+    <p>All traffic uses HTTPS. Your profile values turn back into real values only inside the Terminal 3 vault (TEE), and the FormVault server has no database. Sign-in codes are rate-limited and request sizes are capped. All source code is public so anyone can check this.</p>
+
+    <h2>8. Children</h2>
+    <p>FormVault is not for children under 13.</p>
+
+    <h2>9. Changes to this policy</h2>
+    <p>If we change this policy we will update this page and its date. The history of changes is kept in the GitHub repository.</p>
+    <p class="small"><a href="./?lang=en">Back to FormVault</a></p>
+  </article>
+</main>
+<script>
+const qs = new URLSearchParams(location.search);
+const lang = qs.get("lang") === "en" || (!qs.get("lang") && !/^ja/i.test(navigator.language)) ? "en" : "ja";
+document.documentElement.lang = lang;
+const a = document.getElementById("lang");
+a.textContent = lang === "ja" ? "English" : "日本語";
+a.href = `?lang=${lang === "ja" ? "en" : "ja"}`;
+</script>
+</body>
+</html>

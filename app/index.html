@@ -102,7 +102,7 @@
   <section class="card">
     <h2 data-t="sofar"></h2>
     <div class="stats"><div><b id="st-u">–</b><span data-t="users"></span></div><div><b id="st-s">–</b><span data-t="sent"></span></div></div>
-    <p class="small"><a href="../" data-t="dash"></a> · <a href="https://github.com/Class-now/formvault">GitHub</a> · <a href="#" id="b-forget" data-t="forget"></a></p>
+    <p class="small"><a href="../" data-t="dash"></a> · <a href="https://github.com/Class-now/formvault">GitHub</a> · <a href="privacy.html" id="privacy" data-t="privacy"></a> · <a href="#" id="b-forget" data-t="forget"></a></p>
   </section>
 
   <p class="small" data-t="foot"></p>
@@ -117,7 +117,7 @@ const T = {
     last: "姓", first: "名", address: "住所", role: "所属・職業", dob: "生年月日", save: "金庫に保存", skip: "今は入れない",
     s3: "Google フォームを貼る", url: "フォームのリンク（docs.google.com/forms/…）", check: "設問を読む",
     planNote: "{{…}} の部分は金庫の中で本物の値になります。メール欄はログインに使ったアドレスが入ります。それ以外の欄はここで入れてください（* は必須）。",
-    send: "この内容で送信", sofar: "これまでの利用", users: "人が利用", sent: "件を送信", dash: "利用の推移", forget: "アクセスを取り消してログアウト",
+    send: "この内容で送信", sofar: "これまでの利用", users: "人が利用", sent: "件を送信", dash: "利用の推移", forget: "アクセスを取り消してログアウト", privacy: "プライバシーポリシー",
     foot: "Terminal 3 の開発者向けサンドボックスで動いています。最初の利用分のクレジットは FormVault が負担します。",
     sending: "送っています…", codeSent: "コードをメールで送りました。有効期限は1分なので、届いたらすぐ入れてください。迷惑メールのフォルダに入ることもあります。", loggingIn: "ログインしています（20 秒ほど）…",
     loggedIn: "ログインしました。", saved: (n) => `${n} 項目を金庫に保存しました。`, reading: "フォームを読んでいます…", blank: "（空欄）",
@@ -133,7 +133,7 @@ const T = {
     last: "Last name", first: "First name", address: "Address", role: "Role / organisation", dob: "Date of birth", save: "Save to my vault", skip: "Skip for now",
     s3: "Paste a Google Form", url: "Form link (docs.google.com/forms/…)", check: "Read the questions",
     planNote: "Values in {{…}} are filled inside the enclave. Email questions get the address you logged in with. Fill in the other questions here (* = required).",
-    send: "Send it", sofar: "Usage so far", users: "users", sent: "forms sent", dash: "Usage over time", forget: "Revoke access and log out",
+    send: "Send it", sofar: "Usage so far", users: "users", sent: "forms sent", dash: "Usage over time", forget: "Revoke access and log out", privacy: "Privacy policy",
     foot: "Runs on the Terminal 3 developer sandbox. FormVault pays for your first credits.",
     sending: "Sending…", codeSent: "Code sent. It expires in 1 minute, so enter it right away (check spam too).", loggingIn: "Logging in (about 20 s)…",
     loggedIn: "Logged in.", saved: (n) => `Saved ${n} field(s) to your vault.`, reading: "Reading the form…", blank: "(blank)",
@@ -151,6 +151,7 @@ document.querySelectorAll("[data-t]").forEach((el) => { const v = t[el.dataset.t
 const langLink = document.getElementById("lang");
 langLink.textContent = lang === "ja" ? "English" : "日本語";
 langLink.href = `?lang=${lang === "ja" ? "en" : "ja"}`;
+document.getElementById("privacy").href = `privacy.html?lang=${lang}`;
 
 const $ = (id) => document.getElementById(id);
 let API = null, CONF = null;
