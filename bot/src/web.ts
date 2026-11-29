@@ -108,10 +108,22 @@ export function rateLimitLogin(email: string, ip: string, now = Date.now()) {
   lastLoginByEmail.set(email, now);
 }
 
-function sweep() {
-  const now = Date.now();
+/**
+ * Drop idle sessions and the rate-limit records. The privacy page (web/privacy.html) promises that an email
+ * address or IP kept for rate limiting is forgotten within an hour, so keep both maps no longer than that.
+ */
+export function sweep(now = Date.now()) {
   for (const [id, s] of sessions) if (now - s.seen > SESSION_TTL) sessions.delete(id);
+  for (const [email, t] of lastLoginByEmail) if (now - t >= EMAIL_GAP) lastLoginByEmail.delete(email);
+  for (const [ip, ts] of loginsByIp) {
+    const recent = ts.filter((t) => now - t < 60 * 60 * 1000);
+    if (recent.length) loginsByIp.set(ip, recent);
+    else loginsByIp.delete(ip);
+  }
 }
+
+/** Sizes of the in-memory maps (for tests and /api/health). */
+export const memoryCounts = () => ({ sessions: sessions.size, emails: lastLoginByEmail.size, ips: loginsByIp.size });
 
 async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
   let body = "";

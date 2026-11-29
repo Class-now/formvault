@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyAnswers, cleanProfile, planRows, profileFromIdToken, rateLimitLogin, HttpError } from "./web.ts";
+import { applyAnswers, cleanProfile, memoryCounts, planRows, profileFromIdToken, rateLimitLogin, sweep, HttpError } from "./web.ts";
 
 test("applyAnswers fills only unmapped questions", () => {
   const f = applyAnswers(
@@ -48,4 +48,16 @@ test("rateLimitLogin: one code per email per 10 minutes, 6 per IP per hour", () 
   for (let i = 0; i < 5; i++) rateLimitLogin(`u${i}@x.io`, "3.3.3.3", t0 + i);
   rateLimitLogin("u5@x.io", "3.3.3.3", t0 + 6);
   assert.throws(() => rateLimitLogin("u6@x.io", "3.3.3.3", t0 + 7), (e: unknown) => e instanceof HttpError && e.message === "wait_ip");
+});
+
+test("sweep: rate-limit records (email, IP) are forgotten within an hour, as web/privacy.html says", () => {
+  const t0 = 2_000_000_000_000;
+  rateLimitLogin("sweep@x.io", "9.9.9.9", t0);
+  sweep(t0 + 5 * 60_000);
+  assert.ok(memoryCounts().emails >= 1);
+  sweep(t0 + 61 * 60_000);
+  const c = memoryCounts();
+  assert.equal(c.emails, 0);
+  assert.equal(c.ips, 0);
+  rateLimitLogin("sweep@x.io", "9.9.9.9", t0 + 61 * 60_000);
 });

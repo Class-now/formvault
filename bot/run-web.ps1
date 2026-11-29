@@ -82,14 +82,16 @@ try {
   $want = ($conf | ConvertTo-Json -Compress)
   $changed = $false
   if (-not (Test-Path $apiJson) -or ((Get-Content $apiJson -Raw).Trim() -ne $want)) { Set-Content -Path $apiJson -Value $want -NoNewline; $changed = $true }
-  $page = Join-Path $PSScriptRoot '..\web\index.html'
-  $dst = Join-Path $Pages 'app\index.html'
-  if ((Test-Path $page) -and (-not (Test-Path $dst) -or (Get-FileHash $page).Hash -ne (Get-FileHash $dst).Hash)) {
-    New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
-    Copy-Item $page $dst -Force; $changed = $true
+  foreach ($f in 'index.html', 'privacy.html') {
+    $page = Join-Path $PSScriptRoot "..\web\$f"
+    $dst = Join-Path $Pages "app\$f"
+    if ((Test-Path $page) -and (-not (Test-Path $dst) -or (Get-FileHash $page).Hash -ne (Get-FileHash $dst).Hash)) {
+      New-Item -ItemType Directory -Force (Split-Path $dst) | Out-Null
+      Copy-Item $page $dst -Force; $changed = $true
+    }
   }
   if ($changed) {
-    git -C $Pages add api.json app/index.html
+    git -C $Pages add api.json app/index.html app/privacy.html
     git -C $Pages commit -q -m ("web api {0}" -f (Get-Date -Format 'yyyy-MM-dd HH:mm')) 2>&1 | Out-Null
     $pushed = $false
     for ($i = 0; $i -lt 4 -and -not $pushed; $i++) {

@@ -64,7 +64,9 @@ On Telegram:
 
 ## Privacy model
 
-- The bot and the web API keep only in-memory sessions (chat id or a random session id → DID). No profile value is stored or logged by either.
+The full policy for users (Japanese and English, including the Google sign-in data and the Google API Services User Data Policy statement) is [`web/privacy.html`](web/privacy.html), published at https://class-now.github.io/formvault/app/privacy.html .
+
+- The bot and the web API keep only in-memory sessions (chat id or a random session id → DID). No profile value is stored or logged by either. The web API forgets the email and IP addresses it keeps for rate limiting within an hour (`sweep` in `bot/src/web.ts`).
 - The web API limits sign-in codes to one per email per 10 minutes and six per IP per hour, so it cannot be used to flood an inbox.
 - Claude receives the question titles and options, never your answers.
 - Each user grants FormVault a **member delegation** limited to the `submit-form` function and the `docs.google.com` host. Revoke it at any time with `/forget`.
