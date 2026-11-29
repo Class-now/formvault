@@ -74,11 +74,18 @@ try {
   git -C $Pages pull --rebase -q origin gh-pages 2>&1 | Out-Null
   $apiJson = Join-Path $Pages 'api.json'
   # "Sign in with Google" turns on when the web client ID is known (public value; from the env or google-client-id.txt next to this script).
+  # Line 1 of google-client-id.txt is the ID; a second line "default" makes Google the default for everyone (googleDefault).
+  # Without it the page shows Google only on links with ?google=1, so it can be tried before the consent screen is published.
   $gid = $env:FORMVAULT_GOOGLE_CLIENT_ID
+  $gdef = $env:FORMVAULT_GOOGLE_DEFAULT -eq '1'
   $gidFile = Join-Path $PSScriptRoot 'google-client-id.txt'
-  if (-not $gid -and (Test-Path $gidFile)) { $gid = (Get-Content $gidFile -Raw).Trim() }
+  if (-not $gid -and (Test-Path $gidFile)) {
+    $lines = @(Get-Content $gidFile | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    if ($lines.Count) { $gid = $lines[0] }
+    if ($lines.Count -gt 1 -and $lines[1] -eq 'default') { $gdef = $true }
+  }
   $conf = [ordered]@{ base = $url }
-  if ($gid) { $conf.googleClientId = $gid }
+  if ($gid) { $conf.googleClientId = $gid; if ($gdef) { $conf.googleDefault = $true } }
   $want = ($conf | ConvertTo-Json -Compress)
   $changed = $false
   if (-not (Test-Path $apiJson) -or ((Get-Content $apiJson -Raw).Trim() -ne $want)) { Set-Content -Path $apiJson -Value $want -NoNewline; $changed = $true }
