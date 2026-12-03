@@ -132,7 +132,7 @@ export const SPONSOR_AMOUNT = Number(process.env.FORMVAULT_SPONSOR ?? 30_000_000
 let op: Promise<Awaited<ReturnType<typeof operator>>> | undefined;
 /**
  * A fresh email DID starts with zero T3N credit. Attach it to the FormVault organisation and top it
- * up from the operator's balance when it is low. Usage is still billed to the user's own DID.
+ * up from the organisation's balance (or the operator's, if that is short) when it is low. Usage is still billed to the user's own DID.
  */
 export async function sponsorUser(user: T3nClient, userDid: string): Promise<number> {
   const bal = await user.getBalance().catch(() => undefined);
@@ -143,7 +143,15 @@ export async function sponsorUser(user: T3nClient, userDid: string): Promise<num
     throw e;
   });
   await client.addOrganisationMember(orgDid(), userDid);
-  await client.fundAgent(userDid, SPONSOR_AMOUNT, { note: "FormVault starter credit" });
+  const note = "FormVault starter credit";
+  try {
+    await client.fundAgent(userDid, SPONSOR_AMOUNT, { note, fromOrg: orgDid() });
+  } catch (e) {
+    // Only a source that cannot pay falls through; anything else (timeout, network) may already have moved credit.
+    if (!/insufficient/i.test((e as Error).message)) throw e;
+    console.error("org balance is short, funding from the operator:", (e as Error).message);
+    await client.fundAgent(userDid, SPONSOR_AMOUNT, { note });
+  }
   return SPONSOR_AMOUNT;
 }
 
