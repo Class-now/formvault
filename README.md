@@ -1,20 +1,21 @@
 # FormVault
 
-**An agent that fills Google Forms for you — without ever seeing your personal data. Open it in any browser, or on Telegram.**
+**Fill Google Forms from your Terminal 3 vault in a browser or on Telegram. Saved profile values are inserted inside the enclave.**
 
 Built on the Terminal 3 Network (T3N) for the T3 Build+Scale Agent Micro Grant.
 
-**Try it:** https://class-now.github.io/formvault/app/ (nothing to install; English with `?lang=en`), or [@FormVaultT3Bot](https://t.me/FormVaultT3Bot) on Telegram. Sign-up is an email code; your first T3N credits are paid by the FormVault organisation, so trying it costs you nothing.
+Try the [web app](https://class-now.github.io/formvault/app/?lang=en) or [@FormVaultT3Bot](https://t.me/FormVaultT3Bot) on Telegram. Sign in with a one-time email code. FormVault sponsors the starter T3N credits.
 
 ## Usage at a glance
 
-Every number below is read from the contract's own `stats` function on T3N, not from the bot's logs. The page `dashboard/index.html` is rebuilt every hour (`npm run dashboard`) and keeps the full history.
+The [live usage dashboard](https://class-now.github.io/formvault/) reads the contract's `stats` function on T3N testnet. It publishes a snapshot every six hours. The [snapshot history](https://class-now.github.io/formvault/history.json) includes UTC timestamps and aggregate counts. Test runs are included.
 
 | Metric | Where it comes from |
 |---|---|
-| Unique users (DIDs) | `stats.users`: DIDs that have mapped or sent at least one form |
-| Forms submitted | `stats.submissions`: successful `submit-form` calls from the enclave |
-| Credits spent | Each user DID pays its own contract calls with credits funded by the FormVault organisation (`fundAgent`) |
+| Unique user DIDs | `stats.users` counts DIDs that have mapped or sent at least one form |
+| Forms submitted | `stats.submissions` counts `submit-form` calls the contract marked accepted |
+
+Contract calls spend credits from each user DID, which FormVault funds through `fundAgent`. The public dashboard shows DID and submission counts. It does not report credits consumed per DID.
 
 ## T3N features it uses
 
@@ -36,10 +37,10 @@ FormVault splits the job in two:
 
 | Who | Sees | Does |
 |---|---|---|
-| The agent (bot + Claude) | Only the form's **questions** | Reads the public form, maps each question to a profile field, drafts neutral answers for free-text questions |
+| The mapping model (Claude) | The form's **questions and options** | Maps questions to profile fields and suggests answers where applicable |
 | Your T3N identity (TEE) | Your **profile values** | Stores them in your own DID; substitutes them into the request inside the enclave |
 
-The agent writes placeholders such as `{{profile.first_name}}` into the form body. The `formvault` TEE contract posts the form through `http-with-placeholders`, and the real values are swapped in **inside the enclave**. They never pass through the bot, the LLM, or our logs.
+The agent writes placeholders such as `{{profile.first_name}}` into the form body. The `formvault` TEE contract resolves those placeholders **inside the enclave** through `http-with-placeholders`. The web API handles values when you first save them in the vault, and handles answers you type on the confirmation screen. The mapping model receives only the questions and options.
 
 ```
 You ──/profile──▶ T3N profile (your DID, in TEE)
@@ -51,7 +52,14 @@ You ──form URL──▶ Bot ──questions only──▶ Claude ──▶ f
 
 ## Using it
 
-On the web (https://class-now.github.io/formvault/app/): "Sign in with Google" (T3N OIDC login, `createOidcAuthInput`; your Google name goes straight into your own T3N profile, so there is nothing to type) is wired in and turns on once a Google web client ID is configured (`googleClientId` in `api.json`). Until then, or if you prefer, enter your email, type the code T3N sends you (it expires in one minute), optionally save a few profile fields, paste a public Google Form link, check which question gets which `{{profile.*}}` placeholder, type answers for the questions your profile does not cover (required ones are asked), and press **Send**. Forms that require the respondent to sign in to Google cannot be sent and are out of scope. "Revoke access" at the bottom removes the delegation.
+On the web:
+
+1. Enter your email and use the Terminal 3 code within one minute.
+2. Save optional profile fields or skip to paste a public Google Form link. You can use the [FormVault test form](https://docs.google.com/forms/d/e/1FAIpQLScr18kZ66H-egOf9do9sg2VIw9uQvLYdRmK6VdpKwZKyDLCCA/viewform) with sample data.
+3. Read the questions, review the mapped profile fields and fill any other required answers.
+4. Select **Send it** and check the confirmation. Use **Revoke access and log out** to remove the delegation.
+
+The app supports public forms that allow responses without a Google account.
 
 On Telegram:
 
@@ -66,7 +74,7 @@ On Telegram:
 
 The full policy for users (Japanese and English, including the Google sign-in data and the Google API Services User Data Policy statement) is [`web/privacy.html`](web/privacy.html), published at https://class-now.github.io/formvault/app/privacy.html .
 
-- The bot and the web API keep only in-memory sessions (chat id or a random session id → DID). No profile value is stored or logged by either. The web API forgets the email and IP addresses it keeps for rate limiting within an hour (`sweep` in `bot/src/web.ts`).
+- The bot and the web API keep sessions in memory. Saved profile values are kept in T3N, and the web API clears expired email and IP rate-limit records (`sweep` in `bot/src/web.ts`).
 - The web API limits sign-in codes to one per email per 10 minutes and six per IP per hour, so it cannot be used to flood an inbox.
 - Claude receives the question titles and options, never your answers.
 - Each user grants FormVault a **member delegation** limited to the `submit-form` function and the `docs.google.com` host. Revoke it at any time with `/forget`.
