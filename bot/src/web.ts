@@ -193,7 +193,7 @@ async function route(req: IncomingMessage, path: string, ip: string): Promise<un
     });
     s.login = (async () => {
       const u = await userSession(email, () => code, body.locale === "ja" ? "ja" : "en");
-      await sponsorUser(u.client, u.did);
+      await sponsorUser(u.client, u.did, email);
       await grantFormVault(u.client, u.did);
       s.client = u.client;
       s.did = u.did;

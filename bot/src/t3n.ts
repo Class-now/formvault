@@ -134,7 +134,7 @@ let op: Promise<Awaited<ReturnType<typeof operator>>> | undefined;
  * A fresh email DID starts with zero T3N credit. Attach it to the FormVault organisation and top it
  * up from the organisation's balance (or the operator's, if that is short) when it is low. Usage is still billed to the user's own DID.
  */
-export async function sponsorUser(user: T3nClient, userDid: string): Promise<number> {
+export async function sponsorUser(user: T3nClient, userDid: string, verifiedEmail?: string): Promise<number> {
   const bal = await user.getBalance().catch(() => undefined);
   if (bal && Number(bal.available) >= 20_000_000_000) return 0;
   op ??= operator();
@@ -146,9 +146,12 @@ export async function sponsorUser(user: T3nClient, userDid: string): Promise<num
   try {
     await client.addOrganisationMember(org, userDid);
   } catch (error) {
-    if (!(error instanceof Error) || !/user_did [0-9a-f]{40} does not exist/i.test(error.message)) throw error;
-    // The OTP proves the email. T3N can register that contact without any profile fields.
-    await user.submitUserInput({ profile: {} });
+    if (!verifiedEmail || ENV !== "sandbox" || !(error instanceof Error) ||
+        !/user_did [0-9a-f]{40} does not exist/i.test(error.message)) throw error;
+    // Email authentication already proved this contact. On the sandbox this
+    // initializes the missing user record without another code or any profile fields.
+    const registration = await user.otpRequest({ emailChannel: { emailAddress: verifiedEmail } });
+    if (registration.status !== undefined) throw new Error("email_profile_verification_required");
     await client.addOrganisationMember(org, userDid);
   }
   const note = "FormVault starter credit";
