@@ -2,6 +2,7 @@
 //   - operator(): the tenant owner's session (ETH key from the claim page) — registers the contract, creates maps
 //   - userSession(): one session per Telegram user, logged in by email OTP — every user gets their own DID,
 //     and every contract call is charged to that DID (the grant's "usage" metric)
+import { setTimeout as delay } from "node:timers/promises";
 import {
   T3nClient,
   TenantClient,
@@ -175,7 +176,7 @@ export async function sponsorUser(user: T3nClient, userDid: string, verifiedEmai
  * contract"), so the user's own DID gets a row too — without it the node answers
  * `egress denied for host docs.google.com`.
  */
-export async function grantFormVault(client: T3nClient, userDid: string) {
+export async function grantFormVault(client: T3nClient, userDid: string, waitForCredit = false) {
   const tid = tenantId();
   const row = (grantee: string) => ({
     grantee,
@@ -184,7 +185,19 @@ export async function grantFormVault(client: T3nClient, userDid: string) {
     scopes: [],
     allowed_hosts: EGRESS_HOSTS,
   });
-  await client.updateMemberDelegation([row(userDid), row(`did:t3n:${tid}`)]);
+  const rows = [row(userDid), row(`did:t3n:${tid}`)];
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await client.updateMemberDelegation(rows);
+      return;
+    } catch (error) {
+      // The transfer may have settled on the ledger before the user's session sees it.
+      if (!waitForCredit || attempt === 3 || !(error instanceof Error) || !error.message.includes("InsufficientCredit")) {
+        throw error;
+      }
+      await delay(1000 * 2 ** attempt);
+    }
+  }
 }
 
 export async function revokeFormVault(client: T3nClient, userDid: string) {
