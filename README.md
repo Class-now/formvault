@@ -52,12 +52,9 @@ You ──form URL──▶ Bot ──questions only──▶ Claude ──▶ f
 
 ## Using it
 
-On the web:
+On the web, sign in with the Terminal 3 email code. Select **Try the test form**, review the destination and sample answers, then select **Send sample answers**. The test form receives the displayed sample answers. Signing in is the only step that requires your email.
 
-1. Enter your email and use the Terminal 3 code within one minute.
-2. Save optional profile fields or skip to paste a public Google Form link. You can use the [FormVault test form](https://docs.google.com/forms/d/e/1FAIpQLScr18kZ66H-egOf9do9sg2VIw9uQvLYdRmK6VdpKwZKyDLCCA/viewform) with sample data.
-3. Read the questions, review the mapped profile fields and fill any other required answers.
-4. Select **Send it** and check the confirmation. Use **Revoke access and log out** to remove the delegation.
+To fill a public Google Form, open **Use another Google Form**, paste its link, and review the mapped fields and any answers before selecting **Send it**. **Profile settings (optional)** lets you save fields for automatic filling. Use **Revoke access and log out** to remove the delegation.
 
 The app supports public forms that allow responses without a Google account.
 

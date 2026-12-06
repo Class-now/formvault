@@ -15,10 +15,8 @@
   h1 { font-size:26px; margin:8px 0 4px; }
   .sub { color:var(--mut); margin:0 0 18px; font-size:14px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin:14px 0; }
-  .card h2 { font-size:17px; margin:0 0 10px; display:flex; gap:8px; align-items:center; }
-  .num { display:inline-flex; width:24px; height:24px; border-radius:50%; background:var(--acc); color:#fff; font-size:13px; align-items:center; justify-content:center; }
-  .done .num { background:var(--ok); }
-  .off { opacity:.45; pointer-events:none; }
+  .card h2 { font-size:17px; margin:0 0 10px; }
+  summary { cursor:pointer; font-weight:600; }
   label { display:block; font-size:13px; color:var(--mut); margin:10px 0 4px; }
   input { width:100%; padding:12px; border-radius:10px; border:1px solid var(--line); background:#0c0e12; color:var(--fg); font-size:16px; }
   button { margin-top:12px; width:100%; padding:13px; border:0; border-radius:10px; background:var(--acc); color:#fff; font-size:16px; font-weight:600; cursor:pointer; }
@@ -46,10 +44,8 @@
   <h1>FormVault</h1>
   <p class="sub" data-t="tagline"></p>
 
-  <div class="card how" data-t="how"></div>
-
   <section class="card" id="s1">
-    <h2><span class="num">1</span><span data-t="s1"></span></h2>
+    <h2 data-t="s1"></h2>
     <div id="g-box" hidden>
       <button id="b-google" data-t="google"></button>
       <div id="g-btn" style="margin-top:12px;display:flex;justify-content:center"></div>
@@ -65,11 +61,31 @@
       <input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="123456">
       <button id="b-otp" data-t="login"></button>
     </div>
-    <div class="msg" id="m1"></div>
+    <div class="msg" id="m1" role="status"></div>
   </section>
 
-  <section class="card off" id="s2">
-    <h2><span class="num">2</span><span data-t="s2"></span></h2>
+  <section class="card" id="s3" hidden>
+    <h2 data-t="tryTitle"></h2>
+    <p class="small" data-t="tryNote"></p>
+    <button id="b-demo" data-t="tryDemo"></button>
+    <details>
+      <summary data-t="s3"></summary>
+      <label for="url" data-t="url"></label>
+      <input id="url" inputmode="url" placeholder="https://docs.google.com/forms/d/e/…/viewform">
+      <button id="b-plan" class="ghost" data-t="check"></button>
+    </details>
+    <div id="plan-box" hidden>
+      <p id="plan-title" tabindex="-1"></p>
+      <p class="small" id="demo-note" hidden><span data-t="demoConfirm"></span> <a id="demo-destination" target="_blank" rel="noopener" data-t="demoDestination"></a></p>
+      <ul class="plan" id="plan"></ul>
+      <p class="small" id="plan-note" data-t="planNote"></p>
+      <button id="b-send" data-t="send"></button>
+    </div>
+    <div class="msg" id="m3" role="status"></div>
+  </section>
+
+  <details class="card" id="s2" hidden>
+    <summary data-t="s2"></summary>
     <p class="small" data-t="s2note"></p>
     <div class="row">
       <div><label for="last_name" data-t="last"></label><input id="last_name" autocomplete="family-name"></div>
@@ -81,30 +97,16 @@
       <div><label for="date_of_birth" data-t="dob"></label><input id="date_of_birth" placeholder="2005-04-01"></div>
     </div>
     <button id="b-profile" data-t="save"></button>
-    <button id="b-skip" class="ghost" data-t="skip"></button>
-    <div class="msg" id="m2"></div>
-  </section>
-
-  <section class="card off" id="s3">
-    <h2><span class="num">3</span><span data-t="s3"></span></h2>
-    <label for="url" data-t="url"></label>
-    <input id="url" inputmode="url" placeholder="https://docs.google.com/forms/d/e/…/viewform">
-    <button id="b-plan" data-t="check"></button>
-    <div id="plan-box" hidden>
-      <p id="plan-title"></p>
-      <ul class="plan" id="plan"></ul>
-      <p class="small" data-t="planNote"></p>
-      <button id="b-send" data-t="send"></button>
-    </div>
-    <div class="msg" id="m3"></div>
-  </section>
+    <div class="msg" id="m2" role="status"></div>
+  </details>
 
   <section class="card">
     <h2 data-t="sofar"></h2>
     <div class="stats"><div><b id="st-u">–</b><span data-t="users"></span></div><div><b id="st-s">–</b><span data-t="sent"></span></div></div>
-    <p class="small"><a href="../" data-t="dash"></a> · <a href="https://github.com/Class-now/formvault">GitHub</a> · <a href="privacy.html" id="privacy" data-t="privacy"></a> · <a href="#" id="b-forget" data-t="forget"></a></p>
+    <p class="small"><a href="../" data-t="dash"></a> · <a href="https://github.com/Class-now/formvault">GitHub</a> · <a href="privacy.html" id="privacy" data-t="privacy"></a><span id="forget-box" hidden> · <a href="#" id="b-forget" data-t="forget"></a></span></p>
   </section>
 
+  <p class="small how" data-t="how"></p>
   <p class="small" data-t="foot"></p>
 </main>
 <script>
@@ -113,15 +115,18 @@ const T = {
     tagline: "Google フォームを、あなたの個人情報を見せずに自動入力するエージェント。インストールは要りません。",
     how: "<b>しくみ</b>：名前や住所は、あなた自身の Terminal 3 のデジタル ID の金庫（TEE）に入ります。FormVault が書くのは <code>{{profile.first_name}}</code> のような目印だけで、本物の値に差し替えて送るのは金庫の中です。FormVault のサーバーは値を保存しません。",
     s1: "ログイン", google: "Google でログイン", googleNext: "下の Google のボタンを押してください。", useEmail: "Google を使わずメールのコードでログインする", email: "メールアドレス", sendCode: "コードを送る", code: "メールに届いた数字のコード", login: "ログイン",
-    s2: "金庫に入れる情報（あとで変えられます）", s2note: "空欄のままでも大丈夫です。入れた項目だけフォームで使います。",
-    last: "姓", first: "名", address: "住所", role: "所属・職業", dob: "生年月日", save: "金庫に保存", skip: "今は入れない",
-    s3: "Google フォームを貼る", url: "フォームのリンク（docs.google.com/forms/…）", check: "設問を読む",
+    s2: "プロフィール設定（任意）", s2note: "通常のフォームで自動入力したい項目だけ、金庫に保存できます。",
+    last: "姓", first: "名", address: "住所", role: "所属・職業", dob: "生年月日", save: "金庫に保存",
+    tryTitle: "フォーム送信を試す", tryNote: "テスト用フォームにはサンプルの回答を使います。プロフィールの入力は不要です。",
+    tryDemo: "テスト用フォームを試す", demoConfirm: "下のサンプル回答をFormVaultのテスト用Googleフォームに送信します。", demoDestination: "送信先を見る", sendDemo: "サンプル回答を送信",
+    demoUnavailable: "テスト用フォームの設問が変わったため、今は送れません。", planExpired: "フォームを開き直してから送信してください。",
+    s3: "別のGoogleフォームを使う", url: "フォームのリンク（docs.google.com/forms/…）", check: "設問を読む",
     planNote: "{{…}} の部分は金庫の中で本物の値になります。メール欄はログインに使ったアドレスが入ります。それ以外の欄はここで入れてください（* は必須）。",
     send: "この内容で送信", sofar: "これまでの利用", users: "人が利用", sent: "件を送信", dash: "利用の推移", forget: "アクセスを取り消してログアウト", privacy: "プライバシーポリシー",
     foot: "Terminal 3 の開発者向けサンドボックスで動いています。最初の利用分のクレジットは FormVault が負担します。",
     sending: "送っています…", codeSent: "コードをメールで送りました。有効期限は1分なので、届いたらすぐ入れてください。迷惑メールのフォルダに入ることもあります。", loggingIn: "ログインしています（20 秒ほど）…",
-    loggedIn: "ログインしました。", saved: (n) => `${n} 項目を金庫に保存しました。`, reading: "フォームを読んでいます…", blank: "（空欄）",
-    sentOk: (t) => `「${t}」を送信しました。あなたの情報は金庫の外に出ていません。`, skipped: (s) => `金庫に無い項目は空欄にしました：${s}`,
+    saved: (n) => `${n} 項目を金庫に保存しました。`, reading: "フォームを読んでいます…", blank: "（空欄）",
+    sentOk: (t) => `「${t}」を送信しました。`, skipped: (s) => `金庫に無い項目は空欄にしました：${s}`,
     forgot: "取り消しました。", noServer: "サーバーにつながりません。少し時間をおいて開き直してください。",
     errors: { answer_required: "* の欄を入れてください。", bad_token: "Google のログインをもう一度やり直してください。", wait_email: "このアドレスには少し前にコードを送りました。10 分ほど待ってからもう一度どうぞ。", wait_ip: "試した回数が多すぎます。1 時間ほど待ってください。", bad_email: "メールアドレスの形が正しくありません。", bad_code: "数字のコードを入れてください。", bad_form_url: "Google フォームのリンク（docs.google.com/forms/d/e/…）を貼ってください。", no_session: "時間が経ったのでログインし直してください。", not_logged_in: "先にログインしてください。", empty_profile: "どれか 1 つ入れてください。" },
   },
@@ -129,15 +134,18 @@ const T = {
     tagline: "An agent that fills Google Forms for you without ever seeing your personal data. Nothing to install.",
     how: "<b>How it works</b>: your name and address live in your own Terminal 3 identity vault (a TEE). FormVault only writes placeholders like <code>{{profile.first_name}}</code>; the enclave swaps in the real values when it posts the form. The FormVault server stores nothing.",
     s1: "Log in", google: "Sign in with Google", googleNext: "Now press the Google button below.", useEmail: "Use an email code instead of Google", email: "Email", sendCode: "Send me a code", code: "The code from the email", login: "Log in",
-    s2: "What goes in your vault (change any time)", s2note: "Leave anything blank. Only what you fill in is used.",
-    last: "Last name", first: "First name", address: "Address", role: "Role / organisation", dob: "Date of birth", save: "Save to my vault", skip: "Skip for now",
-    s3: "Paste a Google Form", url: "Form link (docs.google.com/forms/…)", check: "Read the questions",
+    s2: "Profile settings (optional)", s2note: "Save only the fields you want to fill automatically on your own forms.",
+    last: "Last name", first: "First name", address: "Address", role: "Role / organisation", dob: "Date of birth", save: "Save to my vault",
+    tryTitle: "Try sending a form", tryNote: "The test form uses sample answers. You can leave your profile empty.",
+    tryDemo: "Try the test form", demoConfirm: "The sample answers below will go to FormVault's test Google Form.", demoDestination: "View the destination", sendDemo: "Send sample answers",
+    demoUnavailable: "The test form has changed and is temporarily unavailable.", planExpired: "Open the form again before sending.",
+    s3: "Use another Google Form", url: "Form link (docs.google.com/forms/…)", check: "Read the questions",
     planNote: "Values in {{…}} are filled inside the enclave. Email questions get the address you logged in with. Fill in the other questions here (* = required).",
     send: "Send it", sofar: "Usage so far", users: "users", sent: "forms sent", dash: "Usage over time", forget: "Revoke access and log out", privacy: "Privacy policy",
     foot: "Runs on the Terminal 3 developer sandbox. FormVault pays for your first credits.",
     sending: "Sending…", codeSent: "Code sent. It expires in 1 minute, so enter it right away (check spam too).", loggingIn: "Logging in (about 20 s)…",
-    loggedIn: "Logged in.", saved: (n) => `Saved ${n} field(s) to your vault.`, reading: "Reading the form…", blank: "(blank)",
-    sentOk: (t) => `Sent "${t}". Your data never left the enclave.`, skipped: (s) => `Left blank (not in your vault): ${s}`,
+    saved: (n) => `Saved ${n} field(s) to your vault.`, reading: "Reading the form…", blank: "(blank)",
+    sentOk: (t) => `Sent "${t}".`, skipped: (s) => `Left blank (not in your vault): ${s}`,
     forgot: "Revoked.", noServer: "Can't reach the server. Please try again in a minute.",
     errors: { answer_required: "Please fill in the * questions.", bad_token: "Please sign in with Google again.", wait_email: "A code was sent to this address recently. Try again in 10 minutes.", wait_ip: "Too many tries. Please wait an hour.", bad_email: "That email doesn't look right.", bad_code: "Enter the numeric code.", bad_form_url: "Paste a Google Forms link (docs.google.com/forms/d/e/…).", no_session: "Session expired — please log in again.", not_logged_in: "Log in first.", empty_profile: "Fill in at least one field." },
   },
@@ -156,8 +164,14 @@ document.getElementById("privacy").href = `privacy.html?lang=${lang}`;
 const $ = (id) => document.getElementById(id);
 let API = null, CONF = null;
 let sid = sessionStorage.getItem("fv-session") || "";
+let planId;
 const say = (id, text, kind = "") => { const m = $(id); m.textContent = text; m.className = "msg " + kind; };
-const errText = (e) => { const k = String(e).split(":")[0]; return t.errors[k] || String(e); };
+const errText = (e) => {
+  const k = String(e).split(":")[0];
+  if (k === "demo_unavailable") return t.demoUnavailable;
+  if (k === "no_plan") return t.planExpired;
+  return t.errors[k] || String(e);
+};
 
 async function api(path, body) {
   if (!API) await loadConf();
@@ -169,8 +183,13 @@ async function api(path, body) {
   if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
   return j;
 }
-function step(n) {
-  ["s1", "s2", "s3"].forEach((s, i) => { $(s).classList.toggle("off", i + 1 > n); $(s).classList.toggle("done", i + 1 < n); });
+function showSignedIn(signedIn) {
+  $("s1").hidden = signedIn;
+  $("s2").hidden = $("s3").hidden = $("forget-box").hidden = !signedIn;
+  if (signedIn) {
+    $("otp").value = "";
+    $("b-demo").focus();
+  }
 }
 async function busy(btn, fn) { btn.disabled = true; try { await fn(); } finally { btn.disabled = false; } }
 
@@ -187,7 +206,7 @@ $("b-otp").onclick = () => busy($("b-otp"), async () => {
   say("m1", t.loggingIn);
   try {
     await api("/api/otp", { code: $("otp").value });
-    say("m1", t.loggedIn, "ok"); step(2);
+    showSignedIn(true);
   } catch (e) { say("m1", errText(e.message), "err"); }
 });
 $("b-profile").onclick = () => busy($("b-profile"), async () => {
@@ -196,21 +215,30 @@ $("b-profile").onclick = () => busy($("b-profile"), async () => {
   try {
     const r = await api("/api/profile", { profile });
     ["first_name", "last_name", "address", "role", "date_of_birth"].forEach((k) => ($(k).value = ""));
-    say("m2", t.saved(r.saved), "ok"); step(3);
+    say("m2", t.saved(r.saved), "ok");
   } catch (e) { say("m2", errText(e.message), "err"); }
 });
-$("b-skip").onclick = () => step(3);
-$("b-plan").onclick = () => busy($("b-plan"), async () => {
-  say("m3", t.reading); $("plan-box").hidden = true;
+
+async function preparePlan(demo) {
+  if ($("b-demo").disabled || $("b-plan").disabled) return;
+  $("b-demo").disabled = $("b-plan").disabled = true;
+  say("m3", t.reading);
+  $("plan-box").hidden = true;
   try {
-    const r = await api("/api/plan", { url: $("url").value });
+    const r = demo ? await api("/api/demo", { locale: lang }) : await api("/api/plan", { url: $("url").value });
+    planId = r.id;
     $("plan-title").textContent = r.title;
+    $("demo-note").hidden = $("plan-note").hidden = true;
+    if (demo) $("demo-destination").href = r.url;
+    $(demo ? "demo-note" : "plan-note").hidden = false;
     $("plan").replaceChildren(...r.rows.map((row) => {
       const li = document.createElement("li");
       const target = row.profile ? `{{profile.${row.profile}}}` : row.text ? `"${row.text}"` : t.blank;
       const name = row.profile && LABEL[row.profile] ? ` ${LABEL[row.profile][lang === "ja" ? 0 : 1]}` : "";
       const esc = (x) => x.replace(/[<&"]/g, (c) => ({ "<": "&lt;", "&": "&amp;", '"': "&quot;" })[c]);
-      if (row.profile) {
+      if (demo) {
+        li.textContent = `${row.title} → ${row.text || t.blank}`;
+      } else if (row.profile) {
         li.innerHTML = `${esc(row.title)}${row.required ? " *" : ""}<br>→ <code></code>${name}`;
         li.querySelector("code").textContent = target;
       } else if (row.kind === "choice" && row.options && row.options.length) {
@@ -220,24 +248,47 @@ $("b-plan").onclick = () => busy($("b-plan"), async () => {
       }
       return li;
     }));
-    $("plan-box").hidden = false; say("m3", "");
-  } catch (e) { say("m3", errText(e.message), "err"); }
-});
+    $("b-send").textContent = demo ? t.sendDemo : t.send;
+    $("plan-box").hidden = false;
+    $("plan-title").focus();
+    say("m3", "");
+  } catch (e) {
+    say("m3", errText(e.message), "err");
+  } finally {
+    $("b-demo").disabled = $("b-plan").disabled = false;
+  }
+}
+$("b-demo").onclick = () => preparePlan(true);
+$("b-plan").onclick = () => preparePlan(false);
 $("b-send").onclick = () => busy($("b-send"), async () => {
+  $("b-demo").disabled = $("b-plan").disabled = true;
   say("m3", t.sending);
   try {
     const answers = {};
     document.querySelectorAll("#plan [data-entry]").forEach((el) => (answers[el.dataset.entry] = el.value));
-    const r = await api("/api/send", { answers });
+    const r = await api("/api/send", { id: planId, answers });
     $("plan-box").hidden = true;
     say("m3", (r.accepted ? t.sentOk(r.title) : `HTTP ${r.status}`) + (r.skipped && r.skipped.length ? "\n" + t.skipped(r.skipped.join(", ")) : ""), r.accepted ? "ok" : "err");
     loadStats();
-  } catch (e) { say("m3", errText(e.message), "err"); }
+  } catch (e) {
+    say("m3", errText(e.message), "err");
+  } finally {
+    $("b-demo").disabled = $("b-plan").disabled = false;
+  }
 });
 $("b-forget").onclick = async (ev) => {
   ev.preventDefault();
   try { await api("/api/forget"); } catch {}
-  sessionStorage.removeItem("fv-session"); sid = ""; step(1); say("m1", t.forgot, "ok");
+  sessionStorage.removeItem("fv-session");
+  sid = "";
+  $("otp-box").hidden = $("plan-box").hidden = true;
+  $("s2").open = false;
+  ["first_name", "last_name", "address", "role", "date_of_birth", "url"].forEach((id) => ($(id).value = ""));
+  say("m2", "");
+  say("m3", "");
+  $("email-box").hidden = false;
+  showSignedIn(false);
+  say("m1", t.forgot, "ok");
 };
 async function loadStats() {
   try {
@@ -265,7 +316,8 @@ $("b-google").onclick = () => busy($("b-google"), async () => {
         say("m1", t.loggingIn);
         try {
           await api("/api/google/finish", { idToken: resp.credential });
-          say("m1", t.loggedIn, "ok"); $("g-box").hidden = true; step(3);
+          $("g-box").hidden = true;
+          showSignedIn(true);
         } catch (e) { say("m1", errText(e.message), "err"); }
       },
     });
@@ -276,7 +328,6 @@ $("b-google").onclick = () => busy($("b-google"), async () => {
 });
 $("to-email").onclick = (ev) => { ev.preventDefault(); $("g-box").hidden = true; $("email-box").hidden = false; };
 loadStats();
-step(1);
 // Google sign-in shows when api.json has a client ID and either says googleDefault (live for everyone) or the link has ?google=1 (trying it before it goes live).
 loadConf().then(() => { if (CONF.googleClientId && (CONF.googleDefault || new URLSearchParams(location.search).has("google"))) { $("g-box").hidden = false; $("email-box").hidden = true; } }).catch(() => {});
 </script>

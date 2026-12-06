@@ -1,6 +1,7 @@
 // FormVault on the web: the same agent as the Telegram bot, opened from a plain link (no app to install).
 //   POST /api/login   {email, locale}   → T3N emails a one-time code; the user's own DID is created on first login
 //   POST /api/otp     {code}            → finish the login, sponsor starter credit, grant FormVault (submit-form only)
+//   POST /api/demo    {locale}          → preview fixed sample answers for FormVault's test form
 //   POST /api/profile {profile}         → saved to the user's T3N profile (submitUserInput); never stored or logged here
 //   POST /api/plan    {url}             → read the public Google Form, map questions to {{profile.*}} placeholders
 //   POST /api/send                      → map-form + submit-form inside the TEE
@@ -22,6 +23,8 @@ const OTP_WAIT = 10 * 60 * 1000;
 // One login per email per 10 minutes and 6 per IP per hour: the 11-22 Telegram loop sent ~10 OTP mails in 40 minutes.
 const EMAIL_GAP = 10 * 60 * 1000;
 const IP_LIMIT = 6;
+const DEMO_FORM_ID = "1FAIpQLScr18kZ66H-egOf9do9sg2VIw9uQvLYdRmK6VdpKwZKyDLCCA";
+const DEMO_FORM_URL = `https://docs.google.com/forms/d/e/${DEMO_FORM_ID}/viewform`;
 
 interface Session {
   email: string;
@@ -30,7 +33,7 @@ interface Session {
   otp?: (code: string) => void;
   login?: Promise<void>;
   error?: string;
-  pending?: { form: ParsedForm; fields: FieldMap[] };
+  pending?: { id: string; form: ParsedForm; fields: FieldMap[]; demo: boolean };
   seen: number;
 }
 const sessions = new Map<string, Session>();
@@ -68,6 +71,25 @@ export function planRows(form: ParsedForm, fields: FieldMap[]) {
     profile: fields[i]?.profile ?? null,
     text: fields[i]?.profile ? null : (fields[i]?.text ?? ""),
   }));
+}
+
+/** The owned test form gets fixed sample values, never values from an authenticated profile. */
+export function demoFields(form: ParsedForm, locale: unknown): FieldMap[] {
+  const samples = new Map([
+    ["entry.2033044290", { title: "First name", text: locale === "ja" ? "デモ" : "Demo" }],
+    ["entry.1061714046", { title: "Last name", text: locale === "ja" ? "フォームボルト" : "FormVault" }],
+    ["entry.1822692367", { title: "Why do you want to join?", text: "FormVault sample submission" }],
+  ]);
+  const fields = form.questions.map((q) => {
+    const sample = samples.get(q.entry);
+    const text = q.kind === "text" && q.title === sample?.title ? sample.text : "";
+    if (q.required && !text) throw new HttpError(409, "demo_unavailable");
+    return { entry: q.entry, text };
+  });
+  if (form.formId !== DEMO_FORM_ID || fields.filter((f) => f.text).length < 2) {
+    throw new HttpError(409, "demo_unavailable");
+  }
+  return fields;
 }
 
 /**
@@ -261,23 +283,29 @@ async function route(req: IncomingMessage, path: string, ip: string): Promise<un
     return { saved: Object.keys(profile).length, refused: r.refusedFields ?? [] };
   }
 
-  if (path === "/api/plan") {
+  if (path === "/api/plan" || path === "/api/demo") {
     loggedIn(s);
-    const url = String(body.url ?? "").trim();
+    const demo = path === "/api/demo";
+    const url = demo ? DEMO_FORM_URL : String(body.url ?? "").trim();
     if (!formIdFromUrl(url)) throw new HttpError(400, "bad_form_url");
+    s.pending = undefined;
     const form = await fetchForm(url).catch((e: Error) => {
       throw new HttpError(400, `form_unreadable: ${e.message}`);
     });
-    const fields = await llmMap(form.questions);
-    s.pending = { form, fields };
-    return { title: form.title, rows: planRows(form, fields) };
+    const fields = demo ? demoFields(form, body.locale) : await llmMap(form.questions);
+    const id = randomUUID();
+    s.pending = { id, form, fields, demo };
+    return { id, title: form.title, rows: planRows(form, fields), ...(demo ? { url } : {}) };
   }
 
   if (path === "/api/send") {
     const client = loggedIn(s);
     if (!s.pending) throw new HttpError(409, "no_plan");
-    const { form } = s.pending;
-    const fields = applyAnswers(s.pending.fields, body.answers);
+    if ((s.pending.demo || body.id !== undefined) && body.id !== s.pending.id) {
+      throw new HttpError(409, "no_plan");
+    }
+    const { form, demo } = s.pending;
+    const fields = demo ? s.pending.fields : applyAnswers(s.pending.fields, body.answers);
     const missing = form.questions.filter((q, i) => q.required && !fields[i]?.profile && !fields[i]?.text?.trim());
     if (missing.length) throw new HttpError(400, `answer_required: ${missing.map((q) => q.title).join(" / ")}`);
     s.pending = undefined;

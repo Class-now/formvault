@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyAnswers, cleanProfile, memoryCounts, planRows, profileFromIdToken, rateLimitLogin, sweep, HttpError } from "./web.ts";
+import { applyAnswers, cleanProfile, demoFields, memoryCounts, planRows, profileFromIdToken, rateLimitLogin, sweep, HttpError } from "./web.ts";
 
 test("applyAnswers fills only unmapped questions", () => {
   const f = applyAnswers(
@@ -38,6 +38,31 @@ test("planRows shows the placeholder target or the literal text", () => {
     { entry: "entry.1", title: "Name", required: true, kind: "text", options: [], profile: "first_name", text: null },
     { entry: "entry.2", title: "Note", required: false, kind: "text", options: [], profile: null, text: "" },
   ]);
+});
+
+test("the demo sends fixed samples only and rejects newly required questions", () => {
+  const question = (entry: string, title: string, required: boolean) => ({
+    entry, title, required, kind: "text" as const, help: "", options: [],
+  });
+  const form = {
+    formId: "1FAIpQLScr18kZ66H-egOf9do9sg2VIw9uQvLYdRmK6VdpKwZKyDLCCA",
+    title: "FormVault demo",
+    questions: [
+      question("entry.2033044290", "First name", true),
+      question("entry.1061714046", "Last name", true),
+      question("entry.690556623", "Phone number", false),
+    ],
+  };
+  assert.deepEqual(demoFields(form, "ja"), [
+    { entry: "entry.2033044290", text: "デモ" },
+    { entry: "entry.1061714046", text: "フォームボルト" },
+    { entry: "entry.690556623", text: "" },
+  ]);
+  assert.equal(demoFields(form, "en")[0].text, "Demo");
+  assert.throws(() => demoFields({ ...form, formId: "other-form" }, "en"), /demo_unavailable/);
+  assert.throws(() => demoFields({
+    ...form, questions: [...form.questions, question("entry.1", "Email", true)],
+  }, "en"), /demo_unavailable/);
 });
 
 test("rateLimitLogin: one code per email per 10 minutes, 6 per IP per hour", () => {
