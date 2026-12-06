@@ -142,10 +142,18 @@ export async function sponsorUser(user: T3nClient, userDid: string): Promise<num
     op = undefined;
     throw e;
   });
-  await client.addOrganisationMember(orgDid(), userDid);
+  const org = orgDid();
+  try {
+    await client.addOrganisationMember(org, userDid);
+  } catch (error) {
+    if (!(error instanceof Error) || !/user_did [0-9a-f]{40} does not exist/i.test(error.message)) throw error;
+    // The OTP proves the email. T3N can register that contact without any profile fields.
+    await user.submitUserInput({ profile: {} });
+    await client.addOrganisationMember(org, userDid);
+  }
   const note = "FormVault starter credit";
   try {
-    await client.fundAgent(userDid, SPONSOR_AMOUNT, { note, fromOrg: orgDid() });
+    await client.fundAgent(userDid, SPONSOR_AMOUNT, { note, fromOrg: org });
   } catch (e) {
     // Only a source that cannot pay falls through; anything else (timeout, network) may already have moved credit.
     if (!/insufficient/i.test((e as Error).message)) throw e;
