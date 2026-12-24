@@ -29,7 +29,12 @@ for (const tail of ["forms", "stats"]) {
 const wasm = new Uint8Array(await readFile(WASM));
 let reg: unknown;
 try {
-  reg = await tenant.contracts.register({ tail: CONTRACT_TAIL, version: CONTRACT_VERSION, wasm });
+  reg = await tenant.contracts.register({
+    tail: CONTRACT_TAIL,
+    version: CONTRACT_VERSION,
+    wasm,
+    public_functions: ["map-form", "submit-form", "stats"],
+  });
 } catch (e) {
   reg = `skipped: ${(e as Error).message}`;
 }

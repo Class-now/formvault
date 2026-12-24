@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "latest",
-    "@terminal3/t3n-sdk": "5.41.0",
+    "@terminal3/t3n-sdk": "5.51.1",
     "grammy": "^1.30.0"
   },
   "devDependencies": {
